@@ -1212,3 +1212,60 @@ input[type=checkbox] { accent-color: var(--forest); width: 18px; height: 18px; }
   .capture-group .new-capture .fallen-sprite, .falling-piece .capture-mark { animation: none; }
 }
 .sound-fields li label { display: inline-flex; align-items: center; gap: 5px; flex: 1; }
+
+.mate-scene {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  margin: 0 1rem 1rem;
+  padding: 1.25rem .75rem;
+  border: 2px solid #782535;
+  border-radius: 1rem;
+  background: #fff0dd;
+  color: #461020;
+}
+.mate-scene::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 7% 30%, #b92d48 0 1.5%, transparent 1.8%),
+    radial-gradient(ellipse at 12% 39%, #c6374c 0 3.5%, transparent 3.8%),
+    radial-gradient(ellipse at 15% 54%, #b92d48 0 1.2%, transparent 1.5%),
+    radial-gradient(ellipse at 91% 44%, #c6374c 0 3.2%, transparent 3.5%),
+    radial-gradient(ellipse at 94% 29%, #b92d48 0 1.4%, transparent 1.7%),
+    radial-gradient(ellipse at 86% 60%, #b92d48 0 1.2%, transparent 1.5%);
+}
+#mate-phrase {
+  margin: 0;
+  color: #b2203d;
+  font-size: clamp(1.85rem, 6vw, 4rem);
+  line-height: 1;
+  font-weight: 950;
+  overflow-wrap: anywhere;
+  text-shadow: 2px 2px #461020, -1px -1px #461020, 1px -1px #461020, -1px 1px #461020;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mate-scene:not(.hidden) #mate-phrase { animation: mate-pop .32s ease-out both; }
+  @keyframes mate-pop {
+    from { transform: scale(.84) rotate(-3deg); }
+    to { transform: scale(1); }
+  }
+}
+.chess-com-box, #replay-tools { display: grid; gap: .75rem; }
+#replay-tools { margin: 1rem; }
+.chess-com-form, .replay-actions { display: flex; gap: .55rem; flex-wrap: wrap; align-items: end; }
+.chess-com-form label, #exercise-form label { display: grid; gap: .25rem; }
+.chess-com-form input, #exercise-form input, #exercise-form select, #mate-message {
+  max-width: 100%;
+  padding: .45rem;
+  border: 1px solid #929e88;
+  border-radius: .45rem;
+  font: inherit;
+}
+.external-games { max-height: 19rem; overflow: auto; display: grid; gap: .4rem; }
+.external-games:empty { display: none; }
+#exercise-form { display: grid; gap: .75rem; }
+#challenge-credit { margin: .5rem 1rem; }

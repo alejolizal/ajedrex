@@ -1,3 +1,4 @@
+import { fetchDaily, fetchGames, parsePgn } from './chess-com.js';
 import { Game, chooseMove } from './engine.js';
 import { icon, names, piece } from './sprites.js';
 import { southParkName, southParkSprite } from './south-park.js';
@@ -52,6 +53,11 @@ let selected = '',
   timer,
   message = '',
   toastTimer;
+let dailyStep = 0;
+let replay = null;
+let reviewGames = [];
+const dailyReply = () => lesson?.line && dailyStep % 2 === 1 && !solved;
+const totalLessons = () => catalog.lessons.filter(l => completed.has(l.id)).length;
 let uploadTeam = 'w';
 let inspected = 'b1';
 let portraitKey = '';
@@ -72,6 +78,7 @@ function save(key, value) {
   }
 }
 let completed = new Set(saved('stars', []));
+let exercises = saved('exercises', []);
 let prefs = saved('style', { theme: 'bosque', set: 'classic' }),
   images = saved('images', {});
 if (!themes[prefs.theme] || !sets[prefs.set])
@@ -104,6 +111,10 @@ document
   .querySelectorAll('[data-icon]')
   .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 function restoreFree() {
+  clearTimeout(timer);
+  stopSounds();
+  hideMate();
+  replay = null;
   game = new Game();
   lesson = null;
   solved = false;
@@ -237,18 +248,23 @@ function board() {
 function stateText() {
   const status = game.status(),
     side = game.turn() === 'w' ? 'blancas' : 'negras';
+  if (replay && !replay.practice) return 'Repaso · ' + (replay.step ? replay.moves[replay.step - 1].san : 'posición inicial');
   if (solved) return '¡Lección completada!';
   if (status === 'mate')
     return 'Jaque mate · ganan ' + (side === 'blancas' ? 'negras' : 'blancas');
   if (status === 'draw') return 'Tablas';
   if (status === 'stalemate') return 'Tablas por ahogado';
   if (status === 'check') return 'Jaque a las ' + side;
-  if (lesson || free.mode === 'solo')
+  if (lesson?.line) return dailyReply() ? 'Respuesta del rival…' : 'Tu turno · ' + side;
+  if (lesson || replay?.practice) return 'Turno de ' + side;
+  if (free.mode === 'solo')
     return game.turn() === 'w' ? 'Tu turno' : 'Milo está pensando…';
   return 'Turno de ' + side;
 }
 function advice() {
-  if (solved) return '<strong>¡Lo conseguiste!</strong>' + doneText;
+  if (solved) return '<strong>¡Lo conseguiste!</strong>' + (lesson?.line || lesson?.personal
+    ? 'Ganaste una estrella. Puedes repetir el reto o volver a Lecciones.' : doneText);
+  if (replay) return replay.practice ? 'Prueba otra idea y vuelve a la partida cuando quieras.' : 'Avanza una jugada a la vez y mira qué cambia en el tablero.';
   if (message) return esc(message);
   if (lesson)
     return '<strong>' + esc(lesson.task) + '</strong>' + esc(lesson.body);
@@ -281,34 +297,32 @@ function featured() {
 function render() {
   board();
   renderCaptures();
+  if (game.status() !== 'mate') hideMate();
+  renderReplay();
+  const credit = $('challenge-credit');
+  const source = lesson?.url;
+  credit.classList.toggle('hidden', !source);
+  credit.innerHTML = source ? `<a href="${esc(source)}" target="_blank" rel="noopener">Ver original en Chess.com</a>${lesson.date ? ' · ' + esc(lesson.date) : ''}` : '';
   $('task-strip').classList.toggle('hidden', !lesson);
   $('task-strip').textContent = lesson
     ? solved
       ? '★ ' + lesson.title + ' · Completada'
       : lesson.task
     : '';
-  const opponent = free.mode === 'duo' ? 'Negras' : 'Milo',
-    white = free.mode === 'duo' ? 'Blancas' : 'Tú';
+  const neutralPlayers = Boolean(replay || lesson?.line || lesson?.personal);
+  const opponent = neutralPlayers || free.mode === 'duo' ? 'Negras' : 'Milo';
+  const white = neutralPlayers || free.mode === 'duo' ? 'Blancas' : 'Tú';
   $('board-title').textContent = lesson
     ? 'Reto de la lección'
     : 'Tablero de práctica';
-  $('mode').innerHTML = lesson
+  if (replay) $('board-title').textContent = replay.practice ? 'Practicar desde esta posición' : replay.title;
+  $('mode').innerHTML = replay ? 'Salir del repaso' : lesson
     ? 'Salir del reto'
     : (free.mode === 'duo' ? 'Dos jugadores' : 'vs. Milo') + ' <span>⌄</span>';
-  $('top-player').textContent = flipped
-    ? lesson
-      ? 'Tú'
-      : white
-    : lesson
-      ? 'Negras'
-      : opponent;
-  $('bottom-player').textContent = flipped
-    ? lesson
-      ? 'Negras'
-      : opponent
-    : lesson
-      ? 'Tú'
-      : white;
+  const topLabel = lesson && !neutralPlayers ? 'Negras' : opponent;
+  const bottomLabel = lesson && !neutralPlayers ? 'Tú' : white;
+  $('top-player').textContent = flipped ? bottomLabel : topLabel;
+  $('bottom-player').textContent = flipped ? topLabel : bottomLabel;
   document.querySelector('.board-caption .pawn-dot').className =
     'pawn-dot ' + (flipped ? 'white' : 'black');
   document.querySelector('.bottom .pawn-dot').className =
@@ -316,13 +330,14 @@ function render() {
   $('color-label').textContent = flipped ? 'Piezas negras' : 'Piezas blancas';
   $('game-status').textContent = stateText();
   $('message').innerHTML = advice();
-  $('undo').disabled = !!lesson || !free.moves.length;
+  $('undo').disabled = !!lesson || (replay ? !replay.practice || !replay.movesMade.length : !free.moves.length);
+  $('new').disabled = Boolean(replay);
+  $('hint').classList.toggle('hidden', solved || (replay && !replay.practice));
+  $('next-challenge').classList.toggle('hidden', !solved || Boolean(lesson?.line || lesson?.personal));
   $('new-label').textContent = lesson ? 'Repetir reto' : 'Nueva partida';
-  $('hint').classList.toggle('hidden', solved);
   $('hint').disabled =
     terminal.includes(game.status()) ||
-    (!lesson && free.mode === 'solo' && game.turn() === 'b');
-  $('next-challenge').classList.toggle('hidden', !solved);
+    dailyReply() || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b');
   $('star-count').textContent = completed.size;
   const next = featured();
   if (next) {
@@ -339,7 +354,7 @@ function render() {
 function scheduleBot() {
   clearTimeout(timer);
   if (
-    lesson ||
+    lesson || replay ||
     free.mode !== 'solo' ||
     game.turn() !== 'b' ||
     terminal.includes(game.status())
@@ -350,6 +365,30 @@ function scheduleBot() {
     if (m) commit(m);
   }, 420);
 }
+function hideMate() {
+  $('mate-scene').classList.add('hidden');
+}
+$('close-mate').onclick = () => {
+  hideMate();
+  $('board').querySelector('[data-piece="' + game.turn() + 'k"]')?.focus();
+};
+function matePhrase(loser) {
+  const style = pieceSet(loser, prefs.set);
+  if (style === 'southpark') return '¡Mataron a Kenny!';
+  if (style === 'custom') return prefs.mateMessages?.[loser] || '';
+  return '';
+}
+function showMate(phrase) {
+  $('mate-phrase').textContent = phrase.toLocaleUpperCase('es');
+  $('mate-result').textContent = 'Jaque mate. Ganan las ' + (game.turn() === 'w' ? 'negras' : 'blancas') + '.';
+  $('mate-scene').classList.remove('hidden');
+  $('mate-scene').scrollIntoView({ block: 'nearest' });
+}
+function awardStar(id) {
+  if (completed.has(id)) return;
+  completed.add(id);
+  save('stars', [...completed]);
+}
 function commit(move) {
   const before = game.board();
   const from = move.slice(0, 2), to = move.slice(2, 4);
@@ -357,17 +396,23 @@ function commit(move) {
   if (!game.play(move)) return;
   if (from === inspected || selected === from) inspected = to;
   const defeated = defeatedPiece(move, mover, before[squares.indexOf(to)], game.status());
+  const phrase = game.status() === 'mate' ? matePhrase(defeated) : '';
   if (defeated && !prefs.muted) {
-    playOutcome(mover, defeated, soundChoicesFor, asset).catch(() => toast('No se pudo reproducir el sonido.'));
+    playOutcome(mover, defeated, soundChoicesFor, asset, phrase).catch(() => toast('No se pudo reproducir el sonido.'));
   }
   selected = '';
   hintSquare = '';
   last = move;
   message = '';
   if (lesson) {
-    solved = true;
-    completed.add(lesson.id);
-    save('stars', [...completed]);
+    if (lesson.line) {
+      dailyStep++;
+      save('dailyProgress', { ...saved('dailyProgress', {}), [lesson.id]: dailyStep });
+    }
+    solved = !lesson.line || dailyStep === lesson.line.length;
+    if (solved) awardStar(lesson.id);
+  } else if (replay?.practice) {
+    replay.movesMade.push(move);
   } else {
     free.moves.push(move);
     save('game', free);
@@ -375,10 +420,22 @@ function commit(move) {
   render();
   const capture = game.lastCapture();
   if (capture) animateCapture(capture);
-  scheduleBot();
+  if (phrase) showMate(phrase);
+  if (dailyReply()) scheduleDailyReply();
+  else scheduleBot();
+}
+function scheduleDailyReply() {
+  if (dailyReply()) {
+    const currentLesson = lesson;
+    timer = setTimeout(() => {
+      if (lesson === currentLesson && dailyReply()) commit(lesson.line[dailyStep]);
+    }, 420);
+  }
 }
 function attempt(move) {
-  if (lesson && !lesson.solutions.includes(move)) {
+  if (dailyReply() || (replay && !replay.practice)) return;
+  const answers = lesson?.line ? [lesson.line[dailyStep]] : lesson?.solutions;
+  if (answers && !answers.includes(move)) {
     selected = '';
     hintSquare = '';
     message =
@@ -391,9 +448,9 @@ function attempt(move) {
 }
 function selectSquare(s) {
   if (
-    solved ||
+    solved || dailyReply() || (replay && !replay.practice) ||
     terminal.includes(game.status()) ||
-    (!lesson && free.mode === 'solo' && game.turn() === 'b')
+    (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')
   )
     return;
   const options = selected
@@ -432,7 +489,7 @@ let ignoreBoardClick = false;
 const boardEl = $('board');
 boardEl.onpointerdown = e => {
   ignoreBoardClick = false;
-  if (!e.isPrimary || e.button !== 0 || solved || (!lesson && free.mode === 'solo' && game.turn() === 'b')) return;
+  if (!e.isPrimary || e.button !== 0 || solved || dailyReply() || (replay && !replay.practice) || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')) return;
   const cell = e.target.closest('.square[data-piece]');
   if (!cell || !game.moves(cell.dataset.s).length) return;
   moveDrag = { id: e.pointerId, from: cell.dataset.s, x: e.clientX, y: e.clientY, ghost: null };
@@ -512,14 +569,14 @@ $('board').onkeydown = (e) => {
   }
 };
 $('hint').onclick = () => {
-  const move = lesson ? lesson.solutions[0] : chooseMove(game);
+  const move = lesson?.line ? lesson.line[dailyStep] : lesson ? lesson.solutions[0] : chooseMove(game);
   if (!move) return;
   selected = move.slice(0, 2);
   inspected = selected;
   hintSquare = move.slice(2, 4);
   const code = game.board()[squares.indexOf(selected)];
   message = lesson
-    ? lesson.hint
+    ? lesson.hint || ('Mira la pieza en ' + hintSquare + '.')
     : 'Prueba con ' +
       names[code[1]].toLowerCase() +
       ' de ' +
@@ -536,6 +593,14 @@ $('flip').onclick = () => {
 $('undo').onclick = () => {
   stopSounds();
   clearTimeout(timer);
+  if (replay?.practice) {
+    game.undo();
+    replay.movesMade.pop();
+    last = replay.movesMade.at(-1) || '';
+    selected = hintSquare = message = '';
+    render();
+    return;
+  }
   const back = () => {
     game.undo();
     free.moves.pop();
@@ -550,6 +615,7 @@ $('undo').onclick = () => {
   render();
 };
 function startFree(mode) {
+  replay = null;
   stopSounds();
   inspected = 'b1';
   clearTimeout(timer);
@@ -567,8 +633,11 @@ function startFree(mode) {
 }
 function startLesson(l) {
   if (!l) return;
+  replay = null;
+  dailyStep = 0;
   stopSounds();
-  inspected = l.solutions[0].slice(0, 2);
+  hideMate();
+  inspected = (l.line || l.solutions)[0].slice(0, 2);
   clearTimeout(timer);
   game = new Game(l.fen);
   lesson = l;
@@ -576,7 +645,7 @@ function startLesson(l) {
   hintSquare = '';
   last = '';
   message = '';
-  flipped = false;
+  flipped = Boolean((l.line || l.personal) && game.turn() === 'b');
   solved = false;
   location.hash = 'jugar';
   render();
@@ -589,10 +658,12 @@ $('next-challenge').onclick = () => {
   else location.hash = 'lecciones';
 };
 $('mode').onclick = () => {
-  if (lesson) {
+  if (lesson || replay) {
+    const fromLibrary = replay || lesson.line || lesson.personal;
     restoreFree();
     render();
     scheduleBot();
+    if (fromLibrary) location.hash = 'lecciones';
     return;
   }
   modal(
@@ -602,6 +673,11 @@ $('mode').onclick = () => {
 };
 $('new').onclick = () => {
   if (lesson) {
+    if (lesson.line) {
+      const progress = saved('dailyProgress', {});
+      delete progress[lesson.id];
+      save('dailyProgress', progress);
+    }
     startLesson(lesson);
     return;
   }
@@ -618,12 +694,12 @@ $('new').onclick = () => {
 $('progress').onclick = () => {
   modal(
     'Tus estrellas',
-    `<p>Has completado <b>${completed.size} de ${catalog.lessons.length}</b> retos. Cada lección que resuelves suma una estrella a tu colección.</p><div class="meter"><i style="width:${(100 * completed.size) / (catalog.lessons.length || 1)}%"></i></div><button class="primary" data-library>Ver mis lecciones</button>`,
+    `<p>Tienes <b>${completed.size} estrellas</b>. Has completado <b>${totalLessons()} de ${catalog.lessons.length}</b> retos. Cada lección o reto resuelto suma una estrella a tu colección.</p><div class="meter"><i style="width:${(100 * totalLessons()) / (catalog.lessons.length || 1)}%"></i></div><button class="primary" data-library>Ver mis lecciones</button>`,
   );
 };
 $('dialog-body').onclick = (e) => {
   const btn = e.target.closest('button');
-  if (!btn) return;
+  if (!btn || e.target.closest('#exercise-form')) return;
   dialog.close();
   if (btn.dataset.promotion) attempt(btn.dataset.promotion);
   if (btn.dataset.mode && btn.dataset.mode !== free.mode)
@@ -643,6 +719,7 @@ function openSoundEditor(code) {
       <p>Al capturar o dar mate suena el triunfo de la pieza que juega. Después suena la derrota de la pieza capturada o del rey en mate.</p>
       <p>Se elige un sonido al azar de cada lista. Si subes los tuyos, marca los incluidos que quieras mezclar.</p>
       <label class="sound-enabled"><input type="checkbox" data-enable-sounds ${prefs.muted ? '' : 'checked'}> Reproducir sonidos al jugar</label>
+      ${code[1] === 'k' ? `<label>Frase para el mate de tu rey personalizado <input id="mate-message" maxlength="70" value="${esc(prefs.mateMessages?.[code])}" placeholder="Escribe una frase"></label>` : ''}
       <fieldset class="sound-fields">${groups.map(([key, name]) => `
         <section><h3>${name}</h3><ul data-presets="${key}"></ul><ul data-list="${key}"></ul>
         <label class="sound-upload">Agregar sonidos de ${name.toLowerCase()}<input class="sr" type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a" data-audio="${key}"></label></section>`).join('')}</fieldset>
@@ -688,6 +765,12 @@ function openSoundEditor(code) {
   };
   editor.onchange = async e => {
     const input = e.target;
+    if (input.id === 'mate-message') {
+      prefs.mateMessages ??= {};
+      prefs.mateMessages[code] = input.value.trim();
+      save('style', prefs);
+      return;
+    }
     if (input.dataset.preset) {
       prefs.presetChoices ??= {};
       prefs.presetChoices[code] ??= {};
@@ -729,9 +812,195 @@ function unlockGameAudio() {
 document.addEventListener('click', unlockGameAudio, true);
 document.addEventListener('pointerup', unlockGameAudio, true);
 
+function showReplayPosition() {
+  stopSounds();
+  hideMate();
+  game = new Game(replay.positions[replay.step]);
+  last = replay.step ? replay.moves[replay.step - 1].uci : '';
+  selected = hintSquare = message = '';
+  render();
+}
+
+function renderReplay() {
+  const tools = $('replay-tools');
+  tools.classList.toggle('hidden', !replay);
+  if (!replay) return;
+  tools.innerHTML = replay.practice
+    ? '<div class="replay-actions"><button class="secondary" data-replay="return">Volver a la partida</button></div>'
+    : `<p>Jugada ${replay.step} de ${replay.moves.length}${replay.url ? ` · <a href="${esc(replay.url)}" target="_blank" rel="noopener">Partida en Chess.com</a>` : ''}</p>
+       <div class="replay-actions">
+         <button class="secondary" data-replay="previous" ${replay.step === 0 ? 'disabled' : ''}>Anterior</button>
+         <button class="secondary" data-replay="next" ${replay.step === replay.moves.length ? 'disabled' : ''}>Siguiente</button>
+         <button class="secondary" data-replay="practice" ${terminal.includes(game.status()) ? 'disabled' : ''}>Practicar desde aquí</button>
+         <button class="primary" data-replay="save" ${terminal.includes(game.status()) ? 'disabled' : ''}>Guardar como ejercicio</button>
+       </div>`;
+}
+
+function openReplay(entry) {
+  const parsed = parsePgn(entry.pgn);
+  if (!parsed.moves.length) throw new Error('Esta partida no contiene jugadas.');
+  clearTimeout(timer);
+  lesson = null;
+  solved = false;
+  flipped = entry.color === 'b';
+  replay = { ...parsed, title: entry.white + ' vs. ' + entry.black, url: entry.url, step: 0, practice: false };
+  location.hash = 'jugar';
+  showReplayPosition();
+}
+
+$('replay-tools').onclick = e => {
+  const action = e.target.closest('[data-replay]')?.dataset.replay;
+  if (!action || !replay) return;
+  if (action === 'save') return openExerciseEditor();
+  if (action === 'next') replay.step++;
+  if (action === 'previous') replay.step--;
+  if (action === 'return' || action === 'practice') {
+    replay.practice = action === 'practice';
+    replay.movesMade = [];
+  }
+  showReplayPosition();
+  const focus = $('replay-tools').querySelector('[data-replay="' + action + '"]:not(:disabled)');
+  (focus || $('replay-tools').querySelector('button:not(:disabled)'))?.focus();
+};
+
+function openExerciseEditor() {
+  const fen = replay.positions[replay.step];
+  const options = game.moves().map(move =>
+    `<option value="${move}">${esc(game.notation(move))} · ${move.slice(0, 2)} → ${move.slice(2, 4)}${move[4] || ''}</option>`);
+  const playedNext = replay.moves[replay.step]?.uci;
+  modal('Guardar ejercicio', `<form id="exercise-form">
+    <label>Nombre<input name="title" required maxlength="80" placeholder="¿Cómo salvamos la torre?"></label>
+    <label>Pista<input name="hint" maxlength="180"></label>
+    <label>Jugada que quieres practicar<select name="move" required>${options.join('')}</select></label>
+    <button class="primary">Guardar ejercicio</button>
+  </form>`);
+  const form = $('exercise-form');
+  if (playedNext && game.moves().includes(playedNext)) form.elements.move.value = playedNext;
+  form.onsubmit = event => {
+    event.preventDefault();
+    const title = form.elements.title.value.trim();
+    if (!title) return form.elements.title.focus();
+    const exercise = {
+      id: 'personal-' + Date.now(), title, fen, hint: form.elements.hint.value.trim(),
+      task: title, body: '', solutions: [form.elements.move.value], personal: true,
+      url: replay.url, sourceTitle: replay.title, sourceStep: replay.step,
+    };
+    const updated = [...exercises, exercise];
+    if (!save('exercises', updated)) return;
+    exercises = updated;
+    dialog.close();
+    toast('Ejercicio guardado. Búscalo en Lecciones.');
+  };
+}
+
+function startDaily(challenge) {
+  startLesson({
+    ...challenge,
+    task: 'Encuentra la mejor combinación.',
+    body: 'El tablero reproducirá las respuestas del rival.',
+  });
+  const step = saved('dailyProgress', {})[challenge.id] || 0;
+  for (const move of challenge.line.slice(0, step)) {
+    if (!game.play(move)) break;
+    dailyStep++;
+    last = move;
+  }
+  solved = dailyStep === challenge.line.length;
+  if (solved) awardStar(challenge.id);
+  render();
+  scheduleDailyReply();
+}
+
+async function openDaily(button) {
+  const status = $('daily-status');
+  button.disabled = true;
+  status.textContent = 'Buscando el reto del día…';
+  let challenge = saved('dailyChallenge', null);
+  try {
+    challenge = await fetchDaily();
+    save('dailyChallenge', challenge);
+  } catch {
+    if (!challenge) {
+      status.textContent = 'No pudimos cargar el reto. Prueba de nuevo con conexión a internet.';
+      return;
+    }
+    toast('Abriendo el último reto descargado · ' + challenge.date);
+  } finally {
+    button.disabled = false;
+    if (challenge) status.textContent = '';
+  }
+  if (!button.isConnected || location.hash !== '#lecciones' || !challenge) return;
+  startDaily(challenge);
+}
+
+$('library').onsubmit = async event => {
+  if (event.target.id !== 'chess-com-form') return;
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector('button');
+  const status = $('game-search-status');
+  const results = $('chess-com-games');
+  const username = form.elements.username.value.trim();
+  button.disabled = true;
+  results.replaceChildren();
+  status.textContent = 'Buscando partidas…';
+  try {
+    const entries = await fetchGames(username, form.elements.month.value);
+    if (!form.isConnected) return;
+    reviewGames = entries;
+    save('chessComUsername', username);
+    results.innerHTML = entries.map((entry, index) =>
+      `<button class="secondary" data-game="${index}">${esc(entry.white)} vs. ${esc(entry.black)} · ${entry.color === 'w' ? 'Blancas' : 'Negras'} · ${esc(entry.result)}</button>`).join('');
+    status.textContent = entries.length ? entries.length + ' partidas' : 'No hay partidas de ajedrez para este mes.';
+  } catch (error) {
+    status.textContent = error instanceof TypeError || error.name === 'TimeoutError'
+      ? 'No pudimos conectar con Chess.com. Puedes abrir un archivo PGN de una partida.'
+      : error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+
+$('library').onchange = async event => {
+  if (event.target.id !== 'pgn-file' || !event.target.files[0]) return;
+  const input = event.target;
+  const file = input.files[0];
+  input.value = '';
+  try {
+    if (file.size > 1024 * 1024) throw new Error('El archivo supera 1 MB.');
+    const pgn = await file.text();
+    if (!input.isConnected || location.hash !== '#lecciones') return;
+    if (/\n\s*\[Event\s+/i.test(pgn.trim())) throw new Error('Selecciona un archivo PGN de una sola partida.');
+    openReplay({
+      pgn, white: pgn.match(/^\[White "([^"]*)"\]/m)?.[1] || 'Blancas',
+      black: pgn.match(/^\[Black "([^"]*)"\]/m)?.[1] || 'Negras', color: 'w',
+    });
+  } catch (error) {
+    toast(error.message);
+  }
+};
+
 function library() {
   $('library').innerHTML =
-    `<div class="page-head"><div><h2>Las lecciones de Milo</h2><p class="page-intro">Elige un reto y resuélvelo en el tablero.</p></div><span>${completed.size} de ${catalog.lessons.length} completados</span></div>
+    `<div class="page-head"><div><h2>Las lecciones de Milo</h2><p class="page-intro">Elige un reto y resuélvelo en el tablero.</p></div><span>${totalLessons()} de ${catalog.lessons.length} completados</span></div>
+ <section class="page-card chess-com-box">
+   <h3>Reto del día</h3>
+   <button class="primary" data-daily>Abrir el reto de Chess.com</button>
+   <p id="daily-status" role="status"></p>
+ </section>
+ <section class="page-card chess-com-box">
+   <h3>Mis partidas</h3>
+   <form id="chess-com-form" class="chess-com-form">
+     <label>Usuario de Chess.com<input name="username" required maxlength="40" autocomplete="off" value="${esc(saved('chessComUsername', ''))}"></label>
+     <label>Mes<input name="month" type="month" required value="${new Date().toISOString().slice(0, 7)}"></label>
+     <button class="primary">Buscar partidas</button>
+   </form>
+   <label>Abrir archivo PGN <input type="file" id="pgn-file" accept=".pgn"></label>
+   <p id="game-search-status" role="status"></p><div id="chess-com-games" class="external-games"></div>
+   <small>Ajedrex es independiente de Chess.com.</small>
+ </section>
+ ${exercises.length ? `<section><h3>Mis ejercicios</h3><div class="read-list">${exercises.map(exercise => `
+   <button data-exercise="${esc(exercise.id)}">${completed.has(exercise.id) ? '★ ' : ''}${esc(exercise.title)} · ${esc(exercise.sourceTitle)}</button>`).join('')}</div></section>` : ''}
  <div class="lesson-grid">${catalog.lessons.map((l) => `<button class="page-card lesson-card" data-lesson="${esc(l.id)}"><img src="${asset('./art/lesson' + lessonArt(l) + '.webp')}" alt=""><span><small>${esc(l.category)}</small><h3>${esc(l.title)}</h3><small>${completed.has(l.id) ? '★ Completado' : 'Practicar en el tablero'}</small></span></button>`).join('')}</div>
  <section><h2>Biblioteca de ajedrez</h2><div class="read-list">${catalog.readings.map((r, i) => `<button data-reading="${i}">${icon('book', 17)} &nbsp;${esc(r.title)}</button>`).join('')}</div></section>
  <section class="page-card sources"><details><summary>Fuentes, licencias y base de datos</summary>${catalog.sources.map((s) => `<p>${s.id === 'academia' ? '<b>Ajedrex</b>' : `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`} · ${esc(s.note)}</p>`).join('')}<p><a download="catalog.sqlite3" href="${asset('./data/catalog.sqlite3')}">Descargar catálogo SQLite</a></p></details></section>`;
@@ -739,6 +1008,13 @@ function library() {
 $('library').onclick = (e) => {
   const el = e.target.closest('button');
   if (!el) return;
+  if (el.hasAttribute('data-daily')) return openDaily(el);
+  if (el.dataset.exercise) return startLesson(exercises.find(exercise => exercise.id === el.dataset.exercise));
+  if (el.hasAttribute('data-game')) {
+    try { openReplay(reviewGames[Number(el.dataset.game)]); }
+    catch { toast('No se pudo abrir esta partida.'); }
+    return;
+  }
   if (el.dataset.lesson) {
     startLesson(catalog.lessons.find((l) => l.id === el.dataset.lesson));
     return;

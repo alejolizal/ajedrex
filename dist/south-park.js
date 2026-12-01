@@ -17,7 +17,7 @@ function coat(color, gloves, details = '') {
     <g fill="${gloves}"><circle cx="17.2" cy="46.4" r="3.7"/><circle cx="50.7" cy="46.4" r="3.7"/></g>`;
 }
 const characters = {
-  p: {
+  k: {
     name: 'Kenny',
     drawing: coat('#f27823', '#78432a') + `
       <ellipse cx="34" cy="25.4" rx="18.6" ry="18.3" fill="#ff8925" stroke="#ad541e" stroke-width="1"/>
@@ -57,7 +57,7 @@ const characters = {
       <path fill="#dd669d" stroke="#b34e86" stroke-width=".65" d="M14.2 17q.3-6 9-9 15-8 28 0 5 3 3 6-3 5-12 5-12-.1-24 3l-4-.5z"/>
       <path fill="#c1548c" d="M18 19q17-5 33-5l-1 4q-16-.1-32 5z"/>`,
   },
-  k: {
+  p: {
     name: 'Cartman',
     drawing: `<path fill="#654b3b" d="M17 47h34l-1 7H18z"/>
       <path d="M14 52h19v3H13zm21 0h17l2 3H35z" fill="#332e31"/>

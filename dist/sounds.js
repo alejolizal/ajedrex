@@ -71,6 +71,7 @@ export function removeClip(id) {
 }
 export function stopSounds() {
   generation++;
+  if (speaking) finishSpeech();
   if (playing) { playing.stop(); playing = undefined; }
 }
 async function playClip(id, token, asset) {
@@ -121,9 +122,32 @@ export function defeatedPiece(move, mover, target, positionStatus) {
   if (!target && mover[1] === 'p' && move[0] !== move[2]) return enemy + 'p';
   return target;
 }
-export async function playOutcome(winner, loser, choicesFor, asset) {
+let speaking, finishSpeech;
+function speak(text) {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  return new Promise(resolve => {
+    const voice = new SpeechSynthesisUtterance(text);
+    voice.lang = 'es-CL';
+    speaking = voice;
+    const timeout = setTimeout(() => finishSpeech(), 4000);
+    finishSpeech = () => {
+      speaking = undefined;
+      clearTimeout(timeout);
+      voice.onend = voice.onerror = null;
+      speechSynthesis.cancel();
+      resolve();
+    };
+    voice.onend = voice.onerror = finishSpeech;
+    try { speechSynthesis.speak(voice); }
+    catch { finishSpeech(); }
+  });
+}
+
+export async function playOutcome(winner, loser, choicesFor, asset, phrase) {
   stopSounds();
   const token = generation;
+  if (phrase) await speak(phrase);
+  if (token !== generation) return;
   for (const [code, kind] of [[winner, 'win'], [loser, 'loss']]) {
     const clip = randomClip(await choicesFor(code), kind);
     if (token !== generation) return;

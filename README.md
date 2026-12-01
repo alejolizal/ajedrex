@@ -14,6 +14,16 @@ Para personalizar el audio, toca **Sonidos** en el retrato o en una pieza del Ta
 
 La academia incluye cuatro efectos de **Music Jingles**, de Kenney, bajo CC0 1.0. Subida de nivel y Golpe de suerte corresponden a `jingles_NES09` y `jingles_HIT08`. Tropiezo y Fin de ronda corresponden a `jingles_HIT10` y `jingles_HIT15`. Se convirtieron a WAV mono a 22.050 Hz y se ajustó su volumen. Al subir tus propios sonidos para una pieza, puedes marcar los incluidos que quieras mezclar en esa categoría. [Colección original](https://kenney.nl/assets/music-jingles) · [Licencia](https://creativecommons.org/publicdomain/zero/1.0/) · [Procedencia de los archivos](https://github.com/jarlah/dungeon-haskell/blob/master/assets/CREDITS.md)
 
+En el tema South Park, Kenny es el rey de ambos bandos y Cartman es el peón. Al dar mate a Kenny, aparece la escena **¡MATARON A KENNY!** con salpicaduras de cómic. La voz en español depende de las voces disponibles en el navegador. Puedes silenciarla desde **Sonidos**. Si usas una imagen propia para el rey, escribe su frase en **Taller → Rey → Sonidos** para ese bando.
+
+## Reto del día y repaso de partidas
+
+En **Lecciones → Reto del día**, abre la combinación de Chess.com. El tablero indicará quién juega y reproducirá las respuestas del rival. Ajedrex conserva la última combinación descargada y el progreso en el navegador para que puedas retomarla sin conexión. El tablero incluye un enlace al reto original.
+
+En **Lecciones → Mis partidas**, busca por usuario público y mes o abre un archivo PGN de una sola partida. Avanza y retrocede para revisar las jugadas. **Practicar desde aquí** abre una copia de la posición. **Guardar como ejercicio** permite agregar un nombre, una pista y la jugada que quieres practicar. Encuentra luego el ejercicio en **Lecciones → Mis ejercicios**. Los ejercicios se guardan en este navegador.
+
+Ajedrex es independiente de Chess.com. [Documentación de la API](https://www.chess.com/news/view/published-data-api)
+
 ## Catálogo y mantenimiento
 
 La fuente editable es `data/catalog.sql`. Contiene las tablas de retos, lecturas, soluciones y fuentes. Las posiciones usan FEN y las soluciones usan UCI, por ejemplo `e2e4`. Conserva los identificadores de las lecciones al cambiar su contenido para que el progreso guardado siga asociado al mismo reto.
