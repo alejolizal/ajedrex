@@ -1,93 +1,37 @@
-# ajedrex
+# Ajedrex · La academia del bosque
 
+Abre **Ajedrex.html** en un navegador moderno para jugar de inmediato. El archivo incorpora los dibujos, el motor de ajedrez y el catálogo en español. Para enseñar desde un teléfono o una tableta también puedes servir la carpeta `dist` como una web estática.
 
+## Jugar y aprender
 
-## Getting started
+En **Jugar**, toca una pieza y una de las casillas marcadas. «vs. Milo» permite cambiar a dos jugadores en el mismo dispositivo. En **Lecciones**, cada reto muestra una consigna, una posición y una pista. Una solución correcta gana una estrella. Las once lecturas incluyen enlaces al original y a su licencia.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+En **Taller → Piezas del tablero → South Park** puedes ver quién representa cada pieza y elegir **Jugar con South Park**. Cada casilla ocupada muestra la pieza de ajedrez en la esquina superior izquierda. **Colorear por bando** tiñe las figuras del tablero de blanco o negro. El retrato lateral conserva los colores originales, responde al pasar el puntero, tocar o enfocar la pieza y respeta la preferencia del dispositivo de reducir el movimiento. Desde el tablero, **Personalizar piezas** abre el selector de imágenes. Puedes soltar una imagen directamente sobre la pieza en el tablero o en el Taller. Si usas el teléfono, toca la pieza y luego **Cambiar imagen** en el retrato. La asignación se aplica a todas las piezas de ese tipo y bando. Para jugar también puedes arrastrar una pieza a una casilla legal. Las piezas sin imagen usan el estilo de partida que elegiste. Puedes reemplazar o quitar cada imagen. Se admiten archivos de hasta 12 MB en formatos que pueda leer tu navegador, como PNG, JPEG, GIF o WebP. Las imágenes se reducen y se guardan en este dispositivo. Abrir la academia en otro navegador comienza una colección nueva de imágenes y estrellas.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Debajo del tablero, **Piezas capturadas** reúne las bajas de cada bando por tipo, con su imagen y cantidad. La salpicadura roja aparece sobre la ficha al caer y queda en su miniatura. Deshacer una jugada también actualiza la bandeja.
 
-## Add your files
+Para personalizar el audio, toca **Sonidos** en el retrato o en una pieza del Taller. Cada pieza y bando tiene una lista de **Triunfo** y otra de **Derrota**. Puedes añadir varios archivos juntos, escucharlos y quitarlos. En una captura, se sortea un clip de triunfo de la pieza que captura y después uno de derrota de la capturada. En jaque mate se usan la pieza que da mate y el rey derrotado. Si desmarcas todos los sonidos de una lista vacía, esa pieza guarda silencio. Los clips personales se conservan en IndexedDB en el navegador del dispositivo.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+La academia incluye cuatro efectos de **Music Jingles**, de Kenney, bajo CC0 1.0. Subida de nivel y Golpe de suerte corresponden a `jingles_NES09` y `jingles_HIT08`. Tropiezo y Fin de ronda corresponden a `jingles_HIT10` y `jingles_HIT15`. Se convirtieron a WAV mono a 22.050 Hz y se ajustó su volumen. Al subir tus propios sonidos para una pieza, puedes marcar los incluidos que quieras mezclar en esa categoría. [Colección original](https://kenney.nl/assets/music-jingles) · [Licencia](https://creativecommons.org/publicdomain/zero/1.0/) · [Procedencia de los archivos](https://github.com/jarlah/dungeon-haskell/blob/master/assets/CREDITS.md)
 
+## Catálogo y mantenimiento
+
+La fuente editable es `data/catalog.sql`. Contiene las tablas de retos, lecturas, soluciones y fuentes. Las posiciones usan FEN y las soluciones usan UCI, por ejemplo `e2e4`. Conserva los identificadores de las lecciones al cambiar su contenido para que el progreso guardado siga asociado al mismo reto.
+
+Desde la carpeta `academia`, ejecuta estos comandos después de editar el catálogo.
+
+```sh
+python3 scripts/build_catalog.py
+node --test tests/*.test.mjs
+python3 scripts/build_portable.py
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/alejandroliz.liz/ajedrex.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+El primer comando valida la integridad de SQLite y genera `dist/data/catalog.sqlite3` y `dist/data/catalog.json`. La web usa el JSON exportado para cargar el catálogo en el teléfono. SQLite contiene también cada texto y solución y puede descargarse desde Lecciones. El último comando actualiza la edición de un solo archivo. Node 24 y Python 3 son suficientes para estas operaciones.
 
-* [Set up project integrations](https://gitlab.com/alejandroliz.liz/ajedrex/-/settings/integrations)
+El catálogo inicial incluye doce retos originales, cuatro posiciones de dos combinaciones de la base CC0 de Lichess y once lecturas adaptadas de Wikilibros. Las lecturas cubren los cinco capítulos de «Aprendiendo Ajedrez» y los seis artículos de Técnica sobre las piezas. El catálogo incluye los créditos, revisiones, licencias y una descripción de los cambios. [Wikilibros](https://es.wikibooks.org/wiki/Ajedrez) · [Lichess Open Database](https://database.lichess.org/#puzzles)
 
-## Collaborate with your team
+## Alojamiento gratuito en GitHub Pages
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+El flujo de publicación está en `.github/workflows/pages.yml`. Para activarlo, coloca **el contenido de la carpeta academia en la raíz** de un repositorio público de GitHub en la rama `main`. Selecciona **Settings → Pages → Source → GitHub Actions**. Ejecuta **Actions → Publicar academia → Run workflow**. El despliegue indica la URL al terminar. Después de la activación, editar el SQL en GitHub y guardar el cambio en `main` reconstruye el catálogo, comprueba las soluciones y publica la web. GitHub Pages admite repositorios públicos en GitHub Free. [Documentación de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Para probar la versión web en tu equipo desde la carpeta `academia`, ejecuta `python3 -m http.server 8000 --directory dist` y abre `http://localhost:8000`.
