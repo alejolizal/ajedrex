@@ -1,0 +1,923 @@
+import { Game, chooseMove } from './engine.js';
+import { icon, names, piece } from './sprites.js';
+import { southParkName, southParkSprite } from './south-park.js';
+import { addClips, clipsFor, defeatedPiece, enablePlayback, playOutcome, presetEnabled, presets, previewClip, removeClip, stopSounds } from './sounds.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
+  );
+const inlineAssets = JSON.parse(
+  document.getElementById('embedded-assets')?.textContent || '{}',
+);
+const asset = (path) => inlineAssets[path] || path;
+const files = 'abcdefgh';
+const squares = Array.from(
+  { length: 64 },
+  (_, i) => files[i % 8] + (8 - Math.floor(i / 8)),
+);
+const terminal = ['mate', 'draw', 'stalemate'];
+const themes = {
+  bosque: ['Bosque', '#f1e8ce', '#92a87e'],
+  arena: ['Desierto', '#fff0cd', '#c39972'],
+  oceano: ['Océano', '#e1ede8', '#7fabb8'],
+};
+const animals = { p: '🐭', r: '🐻', n: '🐰', b: '🦉', q: '🦊', k: '🦁' };
+const short = { p: 'P', r: 'T', n: 'C', b: 'A', q: 'D', k: 'R' };
+const sets = {
+  classic: 'Clásicas',
+  animals: 'Animales',
+  southpark: 'South Park',
+  custom: 'Mis personajes',
+};
+const welcome =
+  'Toca una pieza blanca para descubrir a qué casillas puede ir. Después, toca una de esas casillas para moverla.';
+const doneText =
+  'Has conseguido una estrella. Puedes repetir el reto o pasar a la siguiente lección.';
+const emptyCatalog = { lessons: [], readings: [], sources: [] };
+let catalog = emptyCatalog,
+  game = new Game(),
+  free = { mode: 'solo', moves: [] },
+  lesson = null,
+  solved = false;
+let selected = '',
+  hintSquare = '',
+  last = '',
+  flipped = false,
+  timer,
+  message = '',
+  toastTimer;
+let uploadTeam = 'w';
+let inspected = 'b1';
+let portraitKey = '';
+const saved = (key, fallback) => {
+  try {
+    return JSON.parse(localStorage.getItem('ajedrex.' + key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+function save(key, value) {
+  try {
+    localStorage.setItem('ajedrex.' + key, JSON.stringify(value));
+    return true;
+  } catch {
+    toast('El navegador no pudo guardar este cambio.');
+    return false;
+  }
+}
+let completed = new Set(saved('stars', []));
+let prefs = saved('style', { theme: 'bosque', set: 'classic' }),
+  images = saved('images', {});
+if (!themes[prefs.theme] || !sets[prefs.set])
+  prefs = { theme: 'bosque', set: 'classic' };
+const dialog = $('dialog');
+function toast(text) {
+  $('toast').textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($('toast').textContent = ''), 3400);
+}
+function modal(title, html) {
+  $('dialog-title').textContent = title;
+  $('dialog-body').innerHTML = html;
+  if (!dialog.open) dialog.showModal();
+}
+$('close-dialog').onclick = () => dialog.close();
+dialog.onclick = (e) => {
+  if (e.target === dialog) {
+    const r = dialog.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      dialog.close();
+  }
+};
+document
+  .querySelectorAll('[data-icon]')
+  .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+function restoreFree() {
+  game = new Game();
+  lesson = null;
+  solved = false;
+  const data = saved('game', { mode: 'solo', moves: [] });
+  free = { mode: data.mode === 'duo' ? 'duo' : 'solo', moves: [] };
+  for (const uci of Array.isArray(data.moves) ? data.moves : []) {
+    if (!game.play(uci)) break;
+    free.moves.push(uci);
+  }
+  last = free.moves.at(-1) || '';
+  selected = '';
+  hintSquare = '';
+  message = '';
+}
+function setTheme() {
+  const [, light, dark] = themes[prefs.theme];
+  document.documentElement.style.setProperty('--light', light);
+  document.documentElement.style.setProperty('--dark', dark);
+}
+function pieceSet(code, set) {
+  if (set !== 'custom') return set;
+  if (images[code]) return 'custom';
+  return prefs.customBase || 'classic';
+}
+function sprite(code, set = prefs.set) {
+  if (!code) return '';
+  const style = pieceSet(code, set);
+  if (style === 'southpark')
+    return southParkSprite(code);
+  if (style === 'custom')
+    return `<img draggable="false" alt="" src="${esc(images[code])}">`;
+  if (style === 'animals')
+    return `<span class="animal team-${code[0]}">${animals[code[1]]}</span>`;
+  return piece(code);
+}
+const captureMark = `<svg class="capture-mark" aria-hidden="true" viewBox="0 0 64 64">
+  <g fill="#ab283d" stroke="#731d31" stroke-width="1.1" stroke-linejoin="round">
+    <path d="M31 29q3-3 5 0l2 3 5-2q3-1 2 2l-3 5 5 3q3 2-1 3l-6-1-1 7q-1 5-3 1l-1-6-4-1-4 3q-3 1-2-2l3-5-4-3q-2-2 1-3l6 1z"/>
+    <ellipse cx="44" cy="25" rx="2.2" ry="2.8" transform="rotate(28 44 25)"/>
+    <circle cx="22" cy="41" r="1.9"/><circle cx="48" cy="47" r="1.6"/>
+  </g><path d="m32 34 3-1" stroke="#f18a8d" stroke-width="2" stroke-linecap="round"/>
+</svg>`;
+
+function renderCaptures() {
+  const counts = new Map();
+  for (const { code } of game.captures()) counts.set(code, (counts.get(code) || 0) + 1);
+  const groups = $('capture-groups');
+  if (!counts.size) {
+    groups.textContent = 'Todavía no hay capturas.';
+    return;
+  }
+  groups.innerHTML = ['w', 'b'].map(side => {
+    const tiles = Object.entries(names).map(([role, name]) => {
+      const code = side + role;
+      const count = counts.get(code);
+      if (!count) return '';
+      return `<li data-captured="${code}"><span class="fallen-sprite" aria-hidden="true">${sprite(code)}${captureMark}</span><span>${name} <b>×${count}</b></span></li>`;
+    }).join('');
+    const label = side === 'w' ? 'Blancas perdidas' : 'Negras perdidas';
+    return `<div class="capture-group"><h4>${label}</h4>${tiles ? `<ul aria-label="${label}">${tiles}</ul>` : '<small>Ninguna</small>'}</div>`;
+  }).join('');
+}
+
+function animateCapture({ code, square }) {
+  const cell = $('board').querySelector('[data-s="' + square + '"]');
+  const fallen = document.createElement('span');
+  fallen.className = 'falling-piece';
+  fallen.setAttribute('aria-hidden', 'true');
+  fallen.innerHTML = sprite(code) + captureMark;
+  cell.appendChild(fallen);
+  setTimeout(() => fallen.remove(), 520);
+  $('capture-groups').querySelector('[data-captured="' + code + '"]').classList.add('new-capture');
+}
+function showPortrait(square, pos = game.board()) {
+  const code = pos[squares.indexOf(square)];
+  if (!code) return;
+  inspected = square;
+  const style = pieceSet(code, prefs.set);
+  const key = code + style + (style === 'custom' ? images[code] : '');
+  if (key !== portraitKey) {
+    $('portrait').innerHTML = sprite(code);
+    portraitKey = key;
+  }
+  $('portrait-side').textContent = code[0] === 'w' ? 'BLANCAS' : 'NEGRAS';
+  $('portrait-name').textContent = style === 'southpark' ? southParkName(code[1]) : names[code[1]];
+  $('portrait-role').textContent = (style === 'southpark' ? names[code[1]] + ' · ' : 'Casilla ') + square;
+  $('portrait-sounds').dataset.soundPiece = code;
+  $('portrait-upload').dataset.upload = code;
+}
+function board() {
+  const order = flipped ? [...squares].reverse() : squares;
+  const pos = game.board(),
+    legal = selected ? game.moves(selected) : [];
+  $('board').innerHTML = order
+    .map((s) => {
+      const idx = squares.indexOf(s),
+        code = pos[idx],
+        target = legal.some((m) => m.slice(2, 4) === s);
+      const cls = [
+        'square',
+        ((idx % 8) + Math.floor(idx / 8)) % 2 ? 'dark' : '',
+        s === selected ? 'selected' : '',
+        last && (last.slice(0, 2) === s || last.slice(2, 4) === s)
+          ? 'last'
+          : '',
+        target ? 'legal' : '',
+        target && code ? 'capture' : '',
+        s === hintSquare ? 'hinted' : '',
+      ].join(' ');
+      const character = code && pieceSet(code, prefs.set) === 'southpark' ? southParkName(code[1]) : '';
+      const label = code ? `${names[code[1]]} (${code[0] === 'w' ? 'blancas' : 'negras'})` : 'vacía';
+      const tooltip = character ? ` title="${character} · ${label}"` : '';
+      const content = code ? `<span class="board-sprite">${sprite(code)}</span><span class="role-icon" aria-hidden="true">${piece(code)}</span>` : '';
+      return `<button class="${cls}" data-s="${s}"${code ? ' data-piece="' + code + '"' : ''}${tooltip} aria-label="${s}, ${label}${character ? ', ' + character : ''}${target ? ', destino posible' : ''}" aria-pressed="${s === selected}">${content}</button>`;
+    })
+    .join('');
+  $('board').classList.toggle('team-colors', Boolean(prefs.teamColors));
+  $('team-colors').checked = Boolean(prefs.teamColors);
+  $('play-area').classList.toggle('flipped-layout', flipped);
+  const fallback = squares[pos.findIndex(c => c?.[0] === game.turn())];
+  showPortrait(pos[squares.indexOf(inspected)] ? inspected : fallback, pos);
+  $('ranks').innerHTML = (flipped ? '12345678' : '87654321')
+    .split('')
+    .map((n) => '<span>' + n + '</span>')
+    .join('');
+  $('files').innerHTML = (flipped ? 'hgfedcba' : files)
+    .split('')
+    .map((n) => '<span>' + n + '</span>')
+    .join('');
+}
+function stateText() {
+  const status = game.status(),
+    side = game.turn() === 'w' ? 'blancas' : 'negras';
+  if (solved) return '¡Lección completada!';
+  if (status === 'mate')
+    return 'Jaque mate · ganan ' + (side === 'blancas' ? 'negras' : 'blancas');
+  if (status === 'draw') return 'Tablas';
+  if (status === 'stalemate') return 'Tablas por ahogado';
+  if (status === 'check') return 'Jaque a las ' + side;
+  if (lesson || free.mode === 'solo')
+    return game.turn() === 'w' ? 'Tu turno' : 'Milo está pensando…';
+  return 'Turno de ' + side;
+}
+function advice() {
+  if (solved) return '<strong>¡Lo conseguiste!</strong>' + doneText;
+  if (message) return esc(message);
+  if (lesson)
+    return '<strong>' + esc(lesson.task) + '</strong>' + esc(lesson.body);
+  if (terminal.includes(game.status()))
+    return (
+      '<strong>' +
+      esc(stateText()) +
+      '</strong>Puedes mirar la última jugada o empezar otra partida.'
+    );
+  if (game.status() === 'check')
+    return '<strong>¡Tu rey está en jaque!</strong>Busca una casilla segura, captura la pieza que da jaque o bloquea su ataque.';
+  if (!free.moves.length) return '<strong>¡Hola! Soy Milo.</strong>' + welcome;
+  if (free.mode === 'solo' && game.turn() === 'b')
+    return 'Estoy eligiendo mi jugada. Mira qué piezas tuyas están protegidas.';
+  return '<strong>Te toca pensar.</strong>Mira qué cambió con la última jugada. ¿Hay alguna pieza que puedas atacar o que necesites defender?';
+}
+function lessonArt(l) {
+  return l?.id.includes('caballo')
+    ? 2
+    : l?.id.includes('torre') || l?.id === 'enroque'
+      ? 3
+      : 1;
+}
+function featured() {
+  return (
+    catalog.lessons.find((l) => !completed.has(l.id) && l !== lesson) ||
+    catalog.lessons[0]
+  );
+}
+function render() {
+  board();
+  renderCaptures();
+  $('task-strip').classList.toggle('hidden', !lesson);
+  $('task-strip').textContent = lesson
+    ? solved
+      ? '★ ' + lesson.title + ' · Completada'
+      : lesson.task
+    : '';
+  const opponent = free.mode === 'duo' ? 'Negras' : 'Milo',
+    white = free.mode === 'duo' ? 'Blancas' : 'Tú';
+  $('board-title').textContent = lesson
+    ? 'Reto de la lección'
+    : 'Tablero de práctica';
+  $('mode').innerHTML = lesson
+    ? 'Salir del reto'
+    : (free.mode === 'duo' ? 'Dos jugadores' : 'vs. Milo') + ' <span>⌄</span>';
+  $('top-player').textContent = flipped
+    ? lesson
+      ? 'Tú'
+      : white
+    : lesson
+      ? 'Negras'
+      : opponent;
+  $('bottom-player').textContent = flipped
+    ? lesson
+      ? 'Negras'
+      : opponent
+    : lesson
+      ? 'Tú'
+      : white;
+  document.querySelector('.board-caption .pawn-dot').className =
+    'pawn-dot ' + (flipped ? 'white' : 'black');
+  document.querySelector('.bottom .pawn-dot').className =
+    'pawn-dot ' + (flipped ? 'black' : 'white');
+  $('color-label').textContent = flipped ? 'Piezas negras' : 'Piezas blancas';
+  $('game-status').textContent = stateText();
+  $('message').innerHTML = advice();
+  $('undo').disabled = !!lesson || !free.moves.length;
+  $('new-label').textContent = lesson ? 'Repetir reto' : 'Nueva partida';
+  $('hint').classList.toggle('hidden', solved);
+  $('hint').disabled =
+    terminal.includes(game.status()) ||
+    (!lesson && free.mode === 'solo' && game.turn() === 'b');
+  $('next-challenge').classList.toggle('hidden', !solved);
+  $('star-count').textContent = completed.size;
+  const next = featured();
+  if (next) {
+    $('next-title').textContent = next.title;
+    $('lesson-category').textContent = next.category.toUpperCase();
+    $('next-art').src = asset('./art/lesson' + lessonArt(next) + '.webp');
+    $('next-description').textContent =
+      next.id === 'primer-peon'
+        ? 'Descubre cómo avanza el peón y da tu primer paso hacia el centro del tablero.'
+        : next.task;
+  }
+  $('start-lesson').disabled = !next;
+}
+function scheduleBot() {
+  clearTimeout(timer);
+  if (
+    lesson ||
+    free.mode !== 'solo' ||
+    game.turn() !== 'b' ||
+    terminal.includes(game.status())
+  )
+    return;
+  timer = setTimeout(() => {
+    const m = chooseMove(game);
+    if (m) commit(m);
+  }, 420);
+}
+function commit(move) {
+  const before = game.board();
+  const from = move.slice(0, 2), to = move.slice(2, 4);
+  const mover = before[squares.indexOf(from)];
+  if (!game.play(move)) return;
+  if (from === inspected || selected === from) inspected = to;
+  const defeated = defeatedPiece(move, mover, before[squares.indexOf(to)], game.status());
+  if (defeated && !prefs.muted) {
+    playOutcome(mover, defeated, soundChoicesFor, asset).catch(() => toast('No se pudo reproducir el sonido.'));
+  }
+  selected = '';
+  hintSquare = '';
+  last = move;
+  message = '';
+  if (lesson) {
+    solved = true;
+    completed.add(lesson.id);
+    save('stars', [...completed]);
+  } else {
+    free.moves.push(move);
+    save('game', free);
+  }
+  render();
+  const capture = game.lastCapture();
+  if (capture) animateCapture(capture);
+  scheduleBot();
+}
+function attempt(move) {
+  if (lesson && !lesson.solutions.includes(move)) {
+    selected = '';
+    hintSquare = '';
+    message =
+      'Esa jugada es legal. Para resolver este reto, prueba de nuevo. ' +
+      lesson.task;
+    render();
+    return;
+  }
+  commit(move);
+}
+function selectSquare(s) {
+  if (
+    solved ||
+    terminal.includes(game.status()) ||
+    (!lesson && free.mode === 'solo' && game.turn() === 'b')
+  )
+    return;
+  const options = selected
+    ? game.moves(selected).filter((m) => m.slice(2, 4) === s)
+    : [];
+  if (options.length > 1) {
+    modal(
+      'Elige tu coronación',
+      '<div class="promo">' +
+        options
+          .map(
+            (m) =>
+              `<button data-promotion="${m}"><span class="promotion-piece">${sprite(game.turn() + m[4])}</span>${names[m[4]]}</button>`,
+          )
+          .join('') +
+        '</div>',
+    );
+    return;
+  }
+  if (options.length) {
+    attempt(options[0]);
+    return;
+  }
+  const code = game.board()[squares.indexOf(s)];
+  selected = s !== selected && code?.[0] === game.turn() ? s : '';
+  hintSquare = '';
+  message =
+    selected && !game.moves(selected).length
+      ? 'Esta pieza todavía no tiene salida. Prueba con otra pieza.'
+      : '';
+  render();
+}
+// A tap still selects a square. Only a deliberate drag moves the piece with the pointer.
+let moveDrag = null;
+let ignoreBoardClick = false;
+const boardEl = $('board');
+boardEl.onpointerdown = e => {
+  ignoreBoardClick = false;
+  if (!e.isPrimary || e.button !== 0 || solved || (!lesson && free.mode === 'solo' && game.turn() === 'b')) return;
+  const cell = e.target.closest('.square[data-piece]');
+  if (!cell || !game.moves(cell.dataset.s).length) return;
+  moveDrag = { id: e.pointerId, from: cell.dataset.s, x: e.clientX, y: e.clientY, ghost: null };
+};
+boardEl.onpointermove = e => {
+  const drag = moveDrag;
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+    boardEl.setPointerCapture(e.pointerId);
+    selected = drag.from;
+    inspected = selected;
+    hintSquare = '';
+    board();
+    const cell = boardEl.querySelector('[data-s="' + selected + '"]');
+    const ghost = document.createElement('div');
+    ghost.className = 'square dragged-piece';
+    ghost.dataset.piece = cell.dataset.piece;
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.width = ghost.style.height = cell.getBoundingClientRect().width + 'px';
+    ghost.innerHTML = cell.querySelector('.board-sprite').outerHTML;
+    boardEl.appendChild(ghost);
+    drag.ghost = ghost;
+  }
+  drag.ghost.style.left = e.clientX + 'px';
+  drag.ghost.style.top = e.clientY + 'px';
+};
+function finishDrag(e) {
+  const drag = moveDrag;
+  if (!drag || drag.id !== e.pointerId || (e.type === 'lostpointercapture' && e.target !== boardEl)) return;
+  moveDrag = null;
+  if (!drag.ghost) return;
+  ignoreBoardClick = true;
+  drag.ghost.remove();
+  if (e.type !== 'pointerup') return;
+  const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest('.square[data-s]');
+  if (cell && game.moves(drag.from).some(move => move.slice(2, 4) === cell.dataset.s))
+    selectSquare(cell.dataset.s);
+}
+boardEl.onpointerup = finishDrag;
+boardEl.onpointercancel = finishDrag;
+boardEl.onlostpointercapture = finishDrag;
+boardEl.onpointerleave = () => { if (!moveDrag?.ghost) moveDrag = null; };
+
+$('board').onclick = (e) => {
+  if (ignoreBoardClick && e.detail !== 0) return;
+  const btn = e.target.closest('[data-s]');
+  if (btn) {
+    showPortrait(btn.dataset.s);
+    selectSquare(btn.dataset.s);
+    if (e.detail === 0 && !dialog.open)
+      $('board')
+        .querySelector('[data-s="' + btn.dataset.s + '"]')
+        ?.focus();
+  }
+};
+function inspectTarget(e) {
+  const square = e.target.closest('[data-piece]');
+  if (square && inspected !== square.dataset.s) showPortrait(square.dataset.s);
+}
+$('board').onpointerover = inspectTarget;
+$('board').addEventListener('focusin', inspectTarget);
+$('team-colors').onchange = e => {
+  prefs.teamColors = e.target.checked;
+  save('style', prefs);
+  board();
+};
+$('board').onkeydown = (e) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[
+    e.key
+  ];
+  if (step) {
+    e.preventDefault();
+    const cells = [...$('board').children],
+      i = cells.indexOf(e.target);
+    cells[Math.max(0, Math.min(63, i + step))].focus();
+  }
+};
+$('hint').onclick = () => {
+  const move = lesson ? lesson.solutions[0] : chooseMove(game);
+  if (!move) return;
+  selected = move.slice(0, 2);
+  inspected = selected;
+  hintSquare = move.slice(2, 4);
+  const code = game.board()[squares.indexOf(selected)];
+  message = lesson
+    ? lesson.hint
+    : 'Prueba con ' +
+      names[code[1]].toLowerCase() +
+      ' de ' +
+      selected +
+      '. La casilla ' +
+      hintSquare +
+      ' está marcada en el tablero.';
+  render();
+};
+$('flip').onclick = () => {
+  flipped = !flipped;
+  render();
+};
+$('undo').onclick = () => {
+  stopSounds();
+  clearTimeout(timer);
+  const back = () => {
+    game.undo();
+    free.moves.pop();
+  };
+  back();
+  if (free.mode === 'solo' && game.turn() === 'b' && free.moves.length) back();
+  last = free.moves.at(-1) || '';
+  selected = '';
+  message = '';
+  hintSquare = '';
+  save('game', free);
+  render();
+};
+function startFree(mode) {
+  stopSounds();
+  inspected = 'b1';
+  clearTimeout(timer);
+  lesson = null;
+  solved = false;
+  selected = '';
+  hintSquare = '';
+  last = '';
+  message = '';
+  flipped = false;
+  game = new Game();
+  free = { mode, moves: [] };
+  save('game', free);
+  render();
+}
+function startLesson(l) {
+  if (!l) return;
+  stopSounds();
+  inspected = l.solutions[0].slice(0, 2);
+  clearTimeout(timer);
+  game = new Game(l.fen);
+  lesson = l;
+  selected = '';
+  hintSquare = '';
+  last = '';
+  message = '';
+  flipped = false;
+  solved = false;
+  location.hash = 'jugar';
+  render();
+  $('board-title').scrollIntoView({ block: 'nearest' });
+}
+$('start-lesson').onclick = () => startLesson(featured());
+$('next-challenge').onclick = () => {
+  const next = catalog.lessons.find((l) => !completed.has(l.id));
+  if (next) startLesson(next);
+  else location.hash = 'lecciones';
+};
+$('mode').onclick = () => {
+  if (lesson) {
+    restoreFree();
+    render();
+    scheduleBot();
+    return;
+  }
+  modal(
+    'Modo de juego',
+    '<div class="dialog-stack"><p>Elige con quién jugar. Cambiar de modo empieza una partida nueva.</p><button class="primary" data-mode="solo">Jugar con Milo</button><button class="secondary" data-mode="duo">Dos personas en este dispositivo</button></div>',
+  );
+};
+$('new').onclick = () => {
+  if (lesson) {
+    startLesson(lesson);
+    return;
+  }
+  if (!free.moves.length) {
+    startFree(free.mode);
+    toast('Tablero listo para jugar.');
+    return;
+  }
+  modal(
+    '¿Empezar otra partida?',
+    '<p>Se reemplazará la partida actual.</p><div class="dialog-actions"><button class="secondary" data-cancel>Seguir jugando</button><button class="primary" data-new>Nueva partida</button></div>',
+  );
+};
+$('progress').onclick = () => {
+  modal(
+    'Tus estrellas',
+    `<p>Has completado <b>${completed.size} de ${catalog.lessons.length}</b> retos. Cada lección que resuelves suma una estrella a tu colección.</p><div class="meter"><i style="width:${(100 * completed.size) / (catalog.lessons.length || 1)}%"></i></div><button class="primary" data-library>Ver mis lecciones</button>`,
+  );
+};
+$('dialog-body').onclick = (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  dialog.close();
+  if (btn.dataset.promotion) attempt(btn.dataset.promotion);
+  if (btn.dataset.mode && btn.dataset.mode !== free.mode)
+    startFree(btn.dataset.mode);
+  if (btn.hasAttribute('data-new')) startFree(free.mode);
+  if (btn.hasAttribute('data-library')) location.hash = 'lecciones';
+};
+async function soundChoicesFor(code) {
+  const personal = prefs.hasSounds ? await clipsFor(code).catch(() => []) : [];
+  return [...personal, ...presets.filter(clip => presetEnabled(clip, personal, prefs.presetChoices?.[code]))];
+}
+function openSoundEditor(code) {
+  const side = code[0] === 'w' ? 'blancas' : 'negras';
+  const groups = [['win', 'Triunfo'], ['loss', 'Derrota']];
+  modal('Sonidos · ' + names[code[1]] + ' (' + side + ')', `
+    <div id="sound-editor">
+      <p>Al capturar o dar mate suena el triunfo de la pieza que juega. Después suena la derrota de la pieza capturada o del rey en mate.</p>
+      <p>Se elige un sonido al azar de cada lista. Si subes los tuyos, marca los incluidos que quieras mezclar.</p>
+      <label class="sound-enabled"><input type="checkbox" data-enable-sounds ${prefs.muted ? '' : 'checked'}> Reproducir sonidos al jugar</label>
+      <fieldset class="sound-fields">${groups.map(([key, name]) => `
+        <section><h3>${name}</h3><ul data-presets="${key}"></ul><ul data-list="${key}"></ul>
+        <label class="sound-upload">Agregar sonidos de ${name.toLowerCase()}<input class="sr" type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a" data-audio="${key}"></label></section>`).join('')}</fieldset>
+      <p class="sound-status">Sonidos incluidos de <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener">Kenney · Music Jingles (CC0)</a>.</p>
+      <p role="status" class="sound-status"></p>
+    </div>`);
+  const editor = $('sound-editor');
+  const fields = editor.querySelector('fieldset');
+  const status = editor.querySelector('[role="status"]');
+  async function refresh() {
+    let clips = [];
+    try { clips = await clipsFor(code); }
+    catch {
+      editor.querySelectorAll('[data-audio]').forEach(input => { input.disabled = true; });
+      status.textContent = 'Puedes usar los sonidos incluidos. Este navegador no permite guardar grabaciones aquí.';
+    }
+    for (const [key] of groups) {
+      editor.querySelector('[data-presets="' + key + '"]').innerHTML = presets.filter(clip => clip.kind === key)
+        .map(clip => `<li><label><input type="checkbox" data-preset="${clip.id}" ${presetEnabled(clip, clips, prefs.presetChoices?.[code]) ? 'checked' : ''}> ${clip.name}</label>
+          <button type="button" data-listen="${clip.id}" aria-label="Escuchar ${clip.name}">${icon('play', 15)}</button></li>`).join('');
+      editor.querySelector('[data-list="' + key + '"]').innerHTML = clips.filter(clip => clip.kind === key)
+        .map(clip => `<li><span>${esc(clip.name)}</span>
+            <button type="button" data-listen="${clip.id}" aria-label="Escuchar ${esc(clip.name)}">${icon('play', 15)}</button>
+            <button type="button" data-delete="${clip.id}" aria-label="Quitar ${esc(clip.name)}">${icon('x', 15)}</button></li>`).join('');
+    }
+  }
+  refresh().catch(() => {
+    fields.disabled = true;
+    status.textContent = 'Este navegador no permite guardar audio aquí.';
+  });
+  editor.onclick = async e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    e.stopPropagation();
+    try {
+      if (btn.dataset.listen) await previewClip(btn.dataset.listen, asset);
+      if (btn.dataset.delete) {
+        stopSounds();
+        await removeClip(Number(btn.dataset.delete));
+        await refresh();
+      }
+    } catch { status.textContent = 'No se pudo abrir o modificar el sonido.'; }
+  };
+  editor.onchange = async e => {
+    const input = e.target;
+    if (input.dataset.preset) {
+      prefs.presetChoices ??= {};
+      prefs.presetChoices[code] ??= {};
+      prefs.presetChoices[code][input.dataset.preset] = input.checked;
+      save('style', prefs);
+      return;
+    }
+    if (input.hasAttribute('data-enable-sounds')) {
+      prefs.muted = !input.checked;
+      save('style', prefs);
+      if (prefs.muted) stopSounds();
+      else enablePlayback().catch(() => {});
+      return;
+    }
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    fields.disabled = true;
+    status.textContent = 'Guardando sonidos…';
+    try {
+      await addClips(code, input.dataset.audio, files);
+      prefs.hasSounds = true;
+      save('style', prefs);
+      await refresh();
+      status.textContent = 'Sonidos guardados en este navegador.';
+    } catch (error) {
+      status.textContent = error.name === 'QuotaExceededError' ? 'El navegador se quedó sin espacio para estos sonidos.' :
+        error.message?.startsWith('No se pudo leer') ? error.message : 'No se pudo guardar el audio en este navegador.';
+    } finally {
+      input.value = '';
+      fields.disabled = false;
+    }
+  };
+}
+$('portrait-sounds').onclick = e => openSoundEditor(e.currentTarget.dataset.soundPiece);
+dialog.addEventListener('close', () => { if ($('sound-editor')) stopSounds(); });
+function unlockGameAudio() {
+  if (!prefs.muted) enablePlayback().catch(() => {});
+}
+document.addEventListener('click', unlockGameAudio, true);
+document.addEventListener('pointerup', unlockGameAudio, true);
+
+function library() {
+  $('library').innerHTML =
+    `<div class="page-head"><div><h2>Las lecciones de Milo</h2><p class="page-intro">Elige un reto y resuélvelo en el tablero.</p></div><span>${completed.size} de ${catalog.lessons.length} completados</span></div>
+ <div class="lesson-grid">${catalog.lessons.map((l) => `<button class="page-card lesson-card" data-lesson="${esc(l.id)}"><img src="${asset('./art/lesson' + lessonArt(l) + '.webp')}" alt=""><span><small>${esc(l.category)}</small><h3>${esc(l.title)}</h3><small>${completed.has(l.id) ? '★ Completado' : 'Practicar en el tablero'}</small></span></button>`).join('')}</div>
+ <section><h2>Biblioteca de ajedrez</h2><div class="read-list">${catalog.readings.map((r, i) => `<button data-reading="${i}">${icon('book', 17)} &nbsp;${esc(r.title)}</button>`).join('')}</div></section>
+ <section class="page-card sources"><details><summary>Fuentes, licencias y base de datos</summary>${catalog.sources.map((s) => `<p>${s.id === 'academia' ? '<b>Ajedrex</b>' : `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`} · ${esc(s.note)}</p>`).join('')}<p><a download="catalog.sqlite3" href="${asset('./data/catalog.sqlite3')}">Descargar catálogo SQLite</a></p></details></section>`;
+}
+$('library').onclick = (e) => {
+  const el = e.target.closest('button');
+  if (!el) return;
+  if (el.dataset.lesson) {
+    startLesson(catalog.lessons.find((l) => l.id === el.dataset.lesson));
+    return;
+  }
+  const r = catalog.readings[Number(el.dataset.reading)];
+  if (r)
+    modal(
+      r.title,
+      `<p class="read-body">${esc(r.body)}</p><p class="reading-meta">${esc(r.author)} · <a href="${esc(r.licenseUrl)}" target="_blank" rel="noopener">${esc(r.license)}</a> · <a href="${esc(r.url)}" target="_blank" rel="noopener">Texto de origen</a></p>`,
+    );
+};
+function workshop() {
+  $('workshop').innerHTML =
+    `<h2>Taller de tableros</h2><p class="page-intro">Elige los colores y las piezas con las que quieres jugar.</p>
+ <div class="themes">${Object.entries(themes)
+   .map(
+     ([id, [name, l, d]]) =>
+       `<button class="page-card theme" data-theme="${id}" aria-pressed="${prefs.theme === id}"><span class="swatch" style="--d:${d};--l:${l}"></span>${name}</button>`,
+   )
+   .join('')}</div>
+ <section class="page-card"><h3>Piezas del tablero</h3><div class="sets">${Object.entries(
+   sets,
+ )
+   .map(
+     ([id, name]) =>
+       `<button class="set ${prefs.set === id ? 'selected' : ''}" data-set="${id}" aria-pressed="${prefs.set === id}">${name}</button>`,
+   )
+   .join(
+     '',
+   )}</div>${prefs.set === 'southpark' ? `<ul class="character-guide" aria-label="Personajes y piezas">${Object.entries(names).map(([role, name]) => `<li>${southParkSprite('w' + role)}<span><b>${southParkName(role)}</b><small>${name} · ${short[role]}</small></span></li>`).join('')}</ul><a href="#jugar">Jugar con South Park</a>` : '<p>Con «Mis personajes» puedes usar una imagen distinta por pieza y color. Las imágenes y tus estrellas quedan guardadas en este navegador.</p>'}</section>
+ <section class="page-card"><h3 id="image-editor" tabindex="-1">Usar mis imágenes</h3>
+ <p>Suelta una imagen en la pieza que quieras cambiar o tócala para elegir un archivo (hasta 12 MB).</p>
+ <div class="sets">${['w', 'b'].map((t) => `<button class="set ${uploadTeam === t ? 'selected' : ''}" aria-pressed="${uploadTeam === t}" data-team="${t}">${t === 'w' ? 'Piezas blancas' : 'Piezas negras'}</button>`).join('')}</div>
+ <div class="upload-grid">${Object.keys(names)
+   .map((p) => {
+     const code = uploadTeam + p;
+     const preview = sprite(code, images[code] ? 'custom' : prefs.set);
+     return `<div class="upload" data-drop-piece="${code}"><label><span class="sprite-preview">${preview}</span><b>${names[p]}</b><span class="edit">${images[code] ? 'Cambiar imagen' : 'Elegir imagen'}</span><input class="sr" type="file" accept="image/*" aria-label="Elegir imagen para ${names[p]} (${uploadTeam === 'w' ? 'blancas' : 'negras'})" data-upload="${code}"></label>${images[code] ? '<button data-remove="' + code + '">Quitar imagen</button>' : ''}<button type="button" data-sound-piece="${code}">Sonidos</button></div>`;
+   })
+   .join(
+     '',
+   )}</div><p class="page-intro editor-footer"><a href="#jugar">Volver al tablero</a></p></section>`;
+}
+$('workshop').onclick = (e) => {
+  const el = e.target.closest('button');
+  if (!el) return;
+  if (el.dataset.soundPiece) return openSoundEditor(el.dataset.soundPiece);
+  if (el.dataset.theme) prefs.theme = el.dataset.theme;
+  if (el.dataset.set) {
+    if (el.dataset.set === 'custom' && prefs.set !== 'custom' && !Object.keys(images).length)
+      prefs.customBase = prefs.set;
+    prefs.set = el.dataset.set;
+  }
+  if (el.dataset.team) uploadTeam = el.dataset.team;
+  if (el.dataset.remove) {
+    pendingImages.delete(el.dataset.remove);
+    const updated = { ...images };
+    delete updated[el.dataset.remove];
+    if (!save('images', updated)) return;
+    images = updated;
+  }
+  save('style', prefs);
+  setTheme();
+  workshop();
+  render();
+};
+const pendingImages = new Map();
+async function assignImage(code, file) {
+  const request = Symbol();
+  pendingImages.set(code, request);
+  if (file.size > 12 * 1024 * 1024) {
+    toast('La imagen supera los 12 MB. Elige una más pequeña.');
+    pendingImages.delete(code);
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (!img.naturalWidth || !img.naturalHeight) throw Error('Imagen sin dimensiones');
+    if (pendingImages.get(code) !== request) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 144;
+    canvas.height = 144;
+    const scale = 144 / Math.max(img.naturalWidth, img.naturalHeight),
+      w = img.naturalWidth * scale,
+      h = img.naturalHeight * scale;
+    canvas.getContext('2d').drawImage(img, (144 - w) / 2, (144 - h) / 2, w, h);
+    const updated = {
+      ...images,
+      [code]: canvas.toDataURL('image/png'),
+    };
+    if (save('images', updated)) {
+      images = updated;
+      if (prefs.set !== 'custom') prefs.customBase = prefs.set;
+      prefs.set = 'custom';
+      const savedStyle = save('style', prefs);
+      workshop();
+      render();
+      if (savedStyle) toast('Imagen guardada. Ya puedes jugar con tu pieza.');
+    }
+  } catch {
+    toast('El navegador no pudo leer la imagen. Prueba con PNG, JPG o WebP.');
+  } finally {
+    URL.revokeObjectURL(url);
+    if (pendingImages.get(code) === request) pendingImages.delete(code);
+  }
+}
+
+async function pickImage(e) {
+  const input = e.target;
+  const file = input.files?.[0];
+  if (file && input.dataset.upload) {
+    await assignImage(input.dataset.upload, file);
+    input.value = '';
+  }
+}
+$('workshop').onchange = pickImage;
+$('portrait-upload').onchange = pickImage;
+function fileTarget(event) {
+  return event.target.closest('[data-drop-piece], .square[data-piece]');
+}
+const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files');
+for (const area of [$('board'), $('workshop')]) {
+  area.ondragover = e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    const target = fileTarget(e);
+    area.querySelector('.drop-ready')?.classList.remove('drop-ready');
+    target?.classList.add('drop-ready');
+    e.dataTransfer.dropEffect = target ? 'copy' : 'none';
+  };
+  area.ondragleave = e => {
+    if (!e.target.contains(e.relatedTarget)) e.target.closest('.drop-ready')?.classList.remove('drop-ready');
+  };
+  area.ondrop = async e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    area.querySelector('.drop-ready')?.classList.remove('drop-ready');
+    const target = fileTarget(e);
+    if (!target) return toast('Suelta la imagen sobre una pieza.');
+    if (e.dataTransfer.files.length !== 1) return toast('Elige una imagen para esta pieza.');
+    const { piece, dropPiece, s } = target.dataset;
+    if (s) inspected = s;
+    await assignImage(piece || dropPiece, e.dataTransfer.files[0]);
+  };
+}
+function route() {
+  const tab = location.hash.slice(1),
+    page = tab === 'personalizar' ? 'taller' : ['lecciones', 'taller'].includes(tab) ? tab : 'jugar';
+  document.querySelectorAll('[data-tab]').forEach((a) => {
+    a.classList.toggle('active', a.dataset.tab === page);
+    if (a.dataset.tab === page) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  $('play-area').classList.toggle('hidden', page !== 'jugar');
+  $('library').classList.toggle('hidden', page !== 'lecciones');
+  $('workshop').classList.toggle('hidden', page !== 'taller');
+  if (page === 'lecciones') library();
+  if (page === 'taller') {
+    workshop();
+    if (tab === 'personalizar') $('image-editor').focus();
+  }
+}
+setTheme();
+restoreFree();
+render();
+route();
+scheduleBot();
+addEventListener('hashchange', route);
+try {
+  const r = await fetch(asset('./data/catalog.json'));
+  if (!r.ok) throw Error();
+  catalog = await r.json();
+  render();
+  route();
+} catch {
+  toast(
+    'No se pudo cargar el catálogo. Recarga la página para ver las lecciones.',
+  );
+}

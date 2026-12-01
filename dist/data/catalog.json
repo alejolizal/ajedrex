@@ -1,0 +1,394 @@
+{
+  "lessons": [
+    {
+      "id": "primer-peon",
+      "title": "El primer paso del peón",
+      "body": "¡Te tocan las blancas! Cada casilla tiene una letra y un número. Busca el peón delante de tu rey, en e2. En su primera jugada puede avanzar dos casillas si las dos están libres.",
+      "task": "Lleva el peón de e2 hasta e4.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "hint": "Toca el peón de la columna e y después la casilla e4, dos pasos hacia el centro.",
+      "category": "Las piezas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "e2e4"
+      ]
+    },
+    {
+      "id": "torre",
+      "title": "La torre en línea recta",
+      "body": "La torre puede recorrer una fila o una columna entera. Si encuentra una pieza rival, puede ocupar su casilla y retirarla del tablero.",
+      "task": "Captura el peón de a6 con tu torre.",
+      "fen": "7k/7p/p7/8/8/8/8/R3K3 w - - 0 1",
+      "hint": "Busca la torre en a1. Sigue la columna a hasta encontrar el peón negro.",
+      "category": "Las piezas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "a1a6"
+      ]
+    },
+    {
+      "id": "alfil",
+      "title": "La diagonal del alfil",
+      "body": "El alfil camina en diagonal y siempre pisa casillas de su color. Mira desde c1 hacia arriba y a la derecha. ¿Qué pieza encuentras?",
+      "task": "Captura el peón de g5 con el alfil.",
+      "fen": "4k3/7p/8/6p1/8/8/8/2B1K3 w - - 0 1",
+      "hint": "Sigue la ruta de c1 por d2, e3 y f4 hasta g5.",
+      "category": "Las piezas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "c1g5"
+      ]
+    },
+    {
+      "id": "caballo",
+      "title": "El salto del caballo",
+      "body": "El caballo salta incluso si tiene amigos delante. Su salto dibuja una L. Cuenta dos casillas en una dirección y una hacia un lado.",
+      "task": "Salta con el caballo de b1 hasta c3.",
+      "fen": "7k/7p/8/8/8/8/PPP5/1N2K3 w - - 0 1",
+      "hint": "Desde b1, cuenta dos filas hacia arriba y una columna hacia la derecha.",
+      "category": "Las piezas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "b1c3"
+      ]
+    },
+    {
+      "id": "dama",
+      "title": "Los caminos de la dama",
+      "body": "La dama combina los caminos de la torre y del alfil. Puede moverse recto o en diagonal mientras tenga el paso libre.",
+      "task": "Usa la dama para capturar el peón de d5.",
+      "fen": "7k/7p/8/3p4/8/8/8/3QK3 w - - 0 1",
+      "hint": "La dama y el peón están en la misma columna. Sube desde d1 hasta d5.",
+      "category": "Las piezas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "d1d5"
+      ]
+    },
+    {
+      "id": "rey",
+      "title": "Un paso seguro",
+      "body": "El rey puede dar un paso en cualquier dirección. Antes de moverlo, mira si la casilla está vigilada por una pieza rival.",
+      "task": "Captura con tu rey el peón indefenso de f3.",
+      "fen": "7k/7p/8/8/8/5p2/4K3/8 w - - 0 1",
+      "hint": "Tu rey está en e2. El peón de f3 da jaque, pero su casilla está a salvo para ti.",
+      "category": "Las piezas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "e2f3"
+      ]
+    },
+    {
+      "id": "captura-peon",
+      "title": "El peón captura en diagonal",
+      "body": "Para avanzar, el peón va recto. Para capturar, da un paso en diagonal hacia adelante. En este tablero un rival está justo al alcance de tu peón.",
+      "task": "Captura el peón negro de d5.",
+      "fen": "7k/7p/8/3p4/4P3/8/8/4K3 w - - 0 1",
+      "hint": "Selecciona el peón de e4 y mira la diagonal que va hacia d5.",
+      "category": "Primeras tácticas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "e4d5"
+      ]
+    },
+    {
+      "id": "defender-jaque",
+      "title": "Una barrera para el rey",
+      "body": "¡Jaque! La torre negra apunta a tu rey por la columna e. Una forma de salvarlo es poner una pieza en el camino del ataque.",
+      "task": "Bloquea el jaque con tu alfil.",
+      "fen": "4r2k/7p/8/8/8/8/8/2B1K3 w - - 0 1",
+      "hint": "El alfil de c1 llega a e3. Desde allí tapa la línea entre la torre y tu rey.",
+      "category": "Primeras tácticas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "c1e3"
+      ]
+    },
+    {
+      "id": "enroque",
+      "title": "El rey y la torre hacen equipo",
+      "body": "En el enroque corto el rey avanza dos casillas hacia la torre y ella pasa al otro lado. Ninguno de los dos debe haberse movido. El camino debe estar libre y el rey debe empezar, pasar y terminar en casillas seguras.",
+      "task": "Haz el enroque corto con las blancas.",
+      "fen": "4k3/7p/8/8/8/8/7P/4K2R w K - 0 1",
+      "hint": "Mueve el rey desde e1 hasta g1. La torre se colocará en f1.",
+      "category": "Jugadas especiales",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "e1g1"
+      ]
+    },
+    {
+      "id": "al-paso",
+      "title": "La captura al paso",
+      "body": "El peón negro acaba de avanzar de d7 a d5 de un salto y ha quedado al lado del tuyo. Solo en esta jugada puedes capturarlo como si se hubiera detenido en d6.",
+      "task": "Captura al paso con el peón de e5.",
+      "fen": "7k/7p/8/3pP3/8/8/8/4K3 w - d6 0 2",
+      "hint": "Mueve el peón blanco a la casilla vacía d6. El peón de d5 saldrá del tablero.",
+      "category": "Jugadas especiales",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "e5d6"
+      ]
+    },
+    {
+      "id": "coronacion",
+      "title": "Un peón se convierte en dama",
+      "body": "Cuando un peón llega a la última fila se transforma. Puedes elegir una dama, una torre, un alfil o un caballo.",
+      "task": "Corona el peón de a7 y elige una dama.",
+      "fen": "7k/P6p/8/8/8/8/8/4K3 w - - 0 1",
+      "hint": "Avanza una casilla hasta a8 y escoge la dama.",
+      "category": "Jugadas especiales",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "a7a8q"
+      ]
+    },
+    {
+      "id": "mate",
+      "title": "Tu primer jaque mate",
+      "body": "Observa al rey negro en h8. Sus propios peones le cierran el paso. Si tu torre controla toda la última fila, el rey quedará en jaque y sin salida.",
+      "task": "Da jaque mate con la torre en una jugada.",
+      "fen": "7k/6pp/8/8/8/8/8/R3K3 w - - 0 1",
+      "hint": "La torre puede subir de a1 a a8. Desde allí vigila también la casilla g8.",
+      "category": "Primeras tácticas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "a1a8"
+      ]
+    },
+    {
+      "id": "lichess-00sO1-1",
+      "title": "Libera a la torre",
+      "body": "La torre negra está en d1. Tu alfil tapa a tu propia torre de f1. Si el alfil se aparta con jaque, el rey rival tendrá que responder.",
+      "task": "Da jaque al rey de c7 con tu alfil de e1.",
+      "fen": "3r4/ppk2pp1/2p1p3/4b3/P3n1P1/8/KPP2PN1/3rBR1R w - - 3 32",
+      "hint": "Sigue la diagonal de e1 a a5. Desde a5 el alfil apunta a c7.",
+      "category": "Partidas reales",
+      "sourceId": "lichess-db",
+      "url": "https://lichess.org/training/00sO1",
+      "license": "CC0 1.0 (posición y solución)",
+      "solutions": [
+        "e1a5"
+      ]
+    },
+    {
+      "id": "lichess-00sO1-2",
+      "title": "Aprovecha la línea libre",
+      "body": "El peón de b6 ha bloqueado el jaque de tu alfil. Ahora la fila que separaba las dos torres está libre.",
+      "task": "Captura la torre negra de d1 con la torre de f1.",
+      "fen": "3r4/p1k2pp1/1pp1p3/B3b3/P3n1P1/8/KPP2PN1/3r1R1R w - - 0 33",
+      "hint": "La torre de f1 puede pasar por e1 y capturar en d1.",
+      "category": "Partidas reales",
+      "sourceId": "lichess-db",
+      "url": "https://lichess.org/training/00sO1",
+      "license": "CC0 1.0 (posición y solución)",
+      "solutions": [
+        "f1d1"
+      ]
+    },
+    {
+      "id": "lichess-00sHx-1",
+      "title": "Una diagonal con jaque",
+      "body": "Hay dos alfiles blancos. El de a2 tiene una diagonal despejada hacia el centro. Busca cómo atacar al rey con ese alfil y dejarlo junto a tu dama.",
+      "task": "Lleva el alfil de a2 a e6 para dar jaque.",
+      "fen": "q5nr/1ppknQpp/3p4/1P2p3/4P3/B1PP1b2/B5PP/5K2 w - - 1 18",
+      "hint": "Desde e6 el alfil apunta a d7, donde está el rey negro.",
+      "category": "Partidas reales",
+      "sourceId": "lichess-db",
+      "url": "https://lichess.org/training/00sHx",
+      "license": "CC0 1.0 (posición y solución)",
+      "solutions": [
+        "a2e6"
+      ]
+    },
+    {
+      "id": "lichess-00sHx-2",
+      "title": "Cierra la última salida",
+      "body": "El rey acaba de retroceder a d8. El alfil de e6 le quita d7. Desde la octava fila, tu dama puede dar el jaque definitivo.",
+      "task": "Da jaque mate moviendo la dama a f8.",
+      "fen": "q2k2nr/1pp1nQpp/3pB3/1P2p3/4P3/B1PP1b2/6PP/5K2 w - - 3 19",
+      "hint": "Mueve la dama una casilla, desde f7 hacia f8.",
+      "category": "Partidas reales",
+      "sourceId": "lichess-db",
+      "url": "https://lichess.org/training/00sHx",
+      "license": "CC0 1.0 (posición y solución)",
+      "solutions": [
+        "f7f8"
+      ]
+    }
+  ],
+  "readings": [
+    {
+      "id": "peon",
+      "title": "El peón",
+      "body": "Coloca un peón blanco en e2. Puede ir a e3, y también a e4 si las dos casillas están vacías. Después avanzará de una en una. Pon ahora una pieza negra en d3. El mismo peón puede capturarla en diagonal. Al alcanzar la octava fila, el pequeño peón se convierte en la pieza que elijas entre dama, torre, alfil y caballo.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=373509",
+      "author": "Daniel Mauricio Rodríguez Pineda y colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "torre",
+      "title": "La torre",
+      "body": "Imagina una torre en medio de un tablero vacío. Puede mirar al frente, atrás y a ambos lados. Desde e4 alcanza siete casillas de su fila y siete de su columna. Prueba desde una esquina. Sigue alcanzando catorce. Ahora pon un peón propio delante. Mientras esté allí, la torre tendrá que encontrar otro camino. Por eso a las torres les gustan las columnas despejadas.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=432480",
+      "author": "Daniel Mauricio Rodríguez Pineda y colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "alfil",
+      "title": "El alfil",
+      "body": "Pon un alfil en una casilla clara. Muévelo en diagonal, cerca o lejos. Mira el color de su nueva casilla. ¡Sigue siendo clara! Tus dos alfiles comienzan en colores distintos y juntos pueden recorrer ambas mitades del tablero. Desde el centro, un alfil encuentra más diagonales largas. Un peón en mitad de una de ellas le corta el camino.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=432481",
+      "author": "Daniel Mauricio Rodríguez Pineda y colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "caballo",
+      "title": "El caballo",
+      "body": "Forma una L con el dedo. Desde b1, cuenta dos pasos hacia arriba y uno a la derecha. Tu caballo aterriza en c3, incluso si en b2 hay un peón. Puedes girar la L para descubrir otros saltos. En el centro de un tablero despejado encontrarás hasta ocho destinos. Desde una esquina, solo dos. Cada salto termina en un color distinto del de salida.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=432484",
+      "author": "Daniel Mauricio Rodríguez Pineda y colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "dama",
+      "title": "La dama",
+      "body": "Busca la dama y traza con el dedo una cruz y una equis desde su casilla. Esos son sus ocho caminos posibles. Escoge uno por turno y detente al encontrar una pieza. Puedes capturar si es rival. Al empezar una partida, saca también tus caballos y alfiles. Si solo mueves la dama, el rival podrá perseguirla mientras desarrolla todo su equipo.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=432482",
+      "author": "Daniel Mauricio Rodríguez Pineda y colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "rey",
+      "title": "El rey",
+      "body": "Imagina un anillo de ocho casillas alrededor del rey. Puede dar un paso a cualquiera que esté libre de ataques y de piezas amigas. Un rey rival vigila también sus casillas vecinas, así que ambos deben guardar distancia. Si tu rey recibe jaque, busca una salida, captura al atacante o tapa el ataque. Si ninguna opción es legal, hay jaque mate y la partida termina.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=402946",
+      "author": "Daniel Mauricio Rodríguez Pineda y colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "inicio",
+      "title": "Prepara tu primera partida",
+      "body": "Gira el tablero hasta tener una casilla clara en la esquina derecha más cercana. Desde tu lado, coloca una torre en cada esquina, luego los caballos y después los alfiles. Quedan dos casillas. Pon la dama en la de su color y el rey a su lado. Los ocho peones forman la fila de delante. Desde el otro lado, tu compañero hace lo mismo.\n\nEmpiezan las blancas. En cada turno mueve una pieza. Para capturar una rival, ocupa su casilla y retírala. En el enroque mueves rey y torre juntos. Si recibes jaque, tu siguiente jugada tiene que proteger al rey. ¿Puedes encontrar la casilla e4? Busca primero la columna e y luego la fila 4. ¡Es un buen destino para tu primer peón!",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=365583",
+      "author": "Colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "aperturas",
+      "title": "Descubre la apertura española",
+      "body": "La apertura son las primeras jugadas de la partida. Tu equipo necesita espacio. Lleva un peón al centro, saca caballos y alfiles, y deja sitio para enrocar. Puedes ensayar este comienzo con otra persona.\n\nPrimero, las blancas llevan el peón de e2 a e4 y las negras responden de e7 a e5. Después, el caballo blanco de g1 salta a f3 y apunta al peón negro. El caballo negro de b8 salta a c6 y lo defiende. Ahora mueve el alfil blanco de f1 a b5. ¡Ya tienes una apertura española! El alfil vigila al caballo y deja libre f1. En una partida escrita, estas jugadas aparecen como 1.e4 e5 2.Cf3 Cc6 3.Ab5.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=361101",
+      "author": "Colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "estrategia",
+      "title": "Elige un plan",
+      "body": "Imagina que puedes cambiar tu caballo por un peón rival. Antes de saltar, mira quién podría capturarte después. Para comparar, cuenta un punto por peón, tres por caballo o alfil, cinco por torre y nueve por dama. Son pistas para pensar. Dar mate es más importante que sumar puntos.\n\nTambién cuentan los turnos. Si un peón blanco sale de e2 hasta e4 en un salto, llega allí un turno antes que si hace una parada en e3. Aprovecha ese turno para sacar otra pieza. Antes de mover, pregúntate qué amenaza tu rival y qué podrías amenazar tú. Cuando obligas al otro jugador a atender amenazas una tras otra, tienes la iniciativa.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=330890",
+      "author": "Colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "mates",
+      "title": "Construye una red de mate",
+      "body": "Una torre puede vigilar una fila entera. Una dama también puede cerrar filas y columnas. Si enfrente queda solo el rey, usa esa pieza para recortarle espacio. Acerca luego tu propio rey para cubrir las casillas de salida.\n\nPrueba esta posición en un tablero. El rey negro está en h8. El rey blanco está en f7, la dama blanca en g6 y juegan las blancas. Mueve la dama a g7. Da jaque desde una casilla que protege tu rey. El rey negro tampoco puede escapar a h7 ni a g8. ¡Mate! Busca ahora la diferencia con un rey ahogado. Si el rival carece de cualquier jugada legal y su rey está a salvo del jaque, la partida termina en tablas.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=171415",
+      "author": "Colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    },
+    {
+      "id": "repaso",
+      "title": "Cuatro preguntas para jugar en familia",
+      "body": "Poned las piezas en su posición inicial. ¿En qué casilla va la dama blanca? ¿Puede enrocar ya el rey blanco? Ahora jugad 1.e4 e5. ¿Cómo se llama la familia de aperturas que empieza así? Por último, resolved el reto Tu primer jaque mate y escribid la jugada de la torre.\n\nComprueba tus respuestas. La dama blanca empieza en d1, una casilla clara. Para enrocar habría que despejar el camino y asegurarse de que el rey sigue a salvo. Tras 1.e4 e5 comienza un juego abierto. En el reto, la torre sube hasta a8. La jugada se escribe Ta8#, con el signo de mate.",
+      "url": "https://es.wikibooks.org/w/index.php?oldid=169300",
+      "author": "Colaboradores de Wikilibros · adaptación infantil de Ajedrex",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceId": "wikilibros"
+    }
+  ],
+  "sources": [
+    {
+      "id": "academia",
+      "name": "Ajedrex",
+      "url": "./",
+      "note": "Los primeros doce retos, sus consignas y posiciones se crearon para este curso."
+    },
+    {
+      "id": "wikilibros",
+      "name": "Wikilibros · Manual de ajedrez",
+      "url": "https://es.wikibooks.org/wiki/Ajedrez",
+      "note": "Once lecturas infantiles condensan los cinco capítulos de Aprendiendo Ajedrez y los seis artículos de Técnica sobre las piezas. Los ejemplos se han abreviado o sustituido por ejercicios de Ajedrex. Cada lectura enlaza la revisión de origen y conserva la licencia CC BY-SA 4.0."
+    },
+    {
+      "id": "wikilibros-creditos",
+      "name": "Wikilibros · Créditos del manual",
+      "url": "https://es.wikibooks.org/wiki/Ajedrez/Cr%C3%A9ditos",
+      "note": "Texto original de Daniel Mauricio Rodríguez Pineda, producido por Promedios CTA. © 2009 COLDEPORTES, CC BY-SA 2.5 Colombia. Edición wiki iniciada por Carlos Thompson. Adaptaciones infantiles de Ajedrex bajo CC BY-SA 4.0."
+    },
+    {
+      "id": "lichess-db",
+      "name": "Lichess · Base abierta de problemas",
+      "url": "https://database.lichess.org/#puzzles",
+      "note": "Se incluyen las dos combinaciones de blancas de la muestra oficial de cuatro problemas. Cada jugada del alumno tiene su propio reto. Las posiciones y soluciones de Lichess se distribuyen bajo CC0."
+    },
+    {
+      "id": "lichess-aprende",
+      "name": "Lichess · Fundamentos del ajedrez",
+      "url": "https://lichess.org/es/learn",
+      "note": "Curso interactivo gratuito para continuar practicando las reglas en Lichess."
+    },
+    {
+      "id": "lichess-practica",
+      "name": "Lichess · Practicar",
+      "url": "https://lichess.org/es/practice",
+      "note": "Práctica gratuita en Lichess con mates, finales y tácticas como el ataque doble."
+    }
+  ]
+}
