@@ -1269,3 +1269,178 @@ input[type=checkbox] { accent-color: var(--forest); width: 18px; height: 18px; }
 .external-games:empty { display: none; }
 #exercise-form { display: grid; gap: .75rem; }
 #challenge-credit { margin: .5rem 1rem; }
+
+.difficulty-options {
+  display: grid;
+  gap: .45rem;
+}
+.difficulty-options button {
+  display: grid;
+  justify-items: start;
+  gap: .2rem;
+  text-align: left;
+}
+.difficulty-options button[aria-pressed="true"] {
+  border: 2px solid #426246;
+  background: #eaf2e4;
+}
+.difficulty-options small {
+  font-weight: normal;
+}
+
+.new-game-action {
+  display: flex;
+  justify-content: center;
+  padding: .3rem 1rem .15rem;
+}
+.new-game-action .primary {
+  justify-content: center;
+  min-height: 48px;
+  min-width: min(11rem, 100%);
+  padding: .65rem 1.1rem;
+}
+#legendary-title {
+  margin-bottom: .65rem;
+}
+
+/* The guide and the board share the same step, including when the board is flipped. */
+.move-guide {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  background: #173b33;
+  color: #fffde9;
+  border-color: #244c3e;
+}
+.guide-header {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.guide-header span {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: .65rem;
+  background: #f8cd6e;
+  color: #173b33;
+}
+#guide-progress {
+  width: 100%;
+  height: .45rem;
+  accent-color: #f8cd6e;
+}
+.guide-caption {
+  min-height: 9rem;
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+  padding: 1rem;
+  border: 1px solid #68958a;
+  border-radius: 1rem;
+  background: #25534a;
+}
+.guide-step {
+  color: #ffe3a2;
+  font-size: .84rem;
+  font-weight: 700;
+}
+.guide-move {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.1rem;
+}
+#guide-piece {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 1;
+  border-radius: .45rem;
+  background: #fae9bd;
+  flex: none;
+}
+#guide-piece:empty { display: none; }
+#guide-explanation {
+  line-height: 1.45;
+  font-size: 1.03rem;
+}
+.guide-controls {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: .4rem;
+}
+.guide-controls button {
+  border-color: #8db9aa;
+  background: #fcfaed;
+  color: #173b33;
+  justify-content: center;
+  padding: .5rem .35rem;
+  min-height: 44px;
+}
+.guide-controls button:disabled { opacity: .6; }
+#guide-practice {
+  justify-content: center;
+  background: #f8cd6e;
+  color: #173b33;
+  min-height: 44px;
+}
+.showing-guide .board-frame #board { position: relative; isolation: isolate; }
+.showing-guide .guide-origin {
+  box-shadow: inset 0 0 0 clamp(3px, .6vw, 6px) #047875;
+}
+.showing-guide .guide-origin::before { background: #66e5d980; }
+.showing-guide .guide-target {
+  z-index: 3;
+  box-shadow: inset 0 0 0 clamp(3px, .6vw, 6px) #966014;
+}
+.showing-guide .guide-target::before { background: #ffcc5ba6; }
+.guide-arrow {
+  pointer-events: none;
+  position: absolute;
+  z-index: 4;
+  left: var(--x);
+  top: var(--y);
+  width: var(--length);
+  height: clamp(4px, .75vw, 8px);
+  transform: rotate(var(--angle)) translateY(-50%);
+  transform-origin: left top;
+  border-radius: 99px 0 0 99px;
+  background: #075e58;
+  box-shadow: 0 0 0 1px #edfff0;
+}
+.guide-arrow::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: clamp(9px, 1.6vw, 16px);
+  aspect-ratio: 1;
+  transform: translateY(-50%) rotate(45deg);
+  border-right: 4px solid #075e58;
+  border-top: 4px solid #075e58;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-arrow { animation: show-guide-arrow .35s .16s both; }
+  @keyframes show-guide-arrow {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+main:has(.showing-guide:not(.hidden)) .hero,
+.showing-guide #inspector,
+.showing-guide .coach,
+.showing-guide .next-card,
+.showing-guide #capture-tray,
+.showing-guide .board-options,
+.showing-guide .board-tools > :not(#flip) {
+  display: none;
+}
+.showing-guide .board-tools { justify-content: center; }
+@media (max-width: 700px) {
+  .showing-guide { gap: 10px; }
+  .showing-guide .board-body { padding-bottom: 0; }
+  .move-guide { gap: .65rem; }
+}

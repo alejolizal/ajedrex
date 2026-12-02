@@ -239,6 +239,372 @@
       "solutions": [
         "f7f8"
       ]
+    },
+    {
+      "id": "gambito-dama-aceptado",
+      "title": "Gambito de dama aceptado",
+      "body": "Ofrece un peón para disputar el centro. En esta línea las negras lo capturan y tú lo recuperas con tu alfil.",
+      "task": "Juega con las blancas y recupera el peón de c4.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "hint": "",
+      "category": "Aperturas",
+      "sourceId": "aperturas-chesscom",
+      "url": "https://www.chess.com/openings/Queens-Gambit-Accepted",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "d5c4",
+        "e2e3",
+        "g8f6",
+        "f1c4"
+      ],
+      "stepHints": [
+        "Avanza dos casillas el peón que empieza delante de tu dama.",
+        null,
+        "Ofrece el peón vecino para atacar el peón negro de d5.",
+        null,
+        "Avanza una casilla el peón de e2 para abrir la diagonal del alfil.",
+        null,
+        "Sigue la diagonal del alfil desde f1 hasta el peón negro en c4."
+      ],
+      "stepExplanations": [
+        "El peón blanco ocupa el centro y controla c5 y e5.",
+        "Las negras ocupan d5. Desde ahí, su peón controla c4 y e4.",
+        "El peón de c4 ataca d5 en diagonal. Las blancas lo ofrecen para apartar al peón negro del centro.",
+        "Las negras aceptan el gambito. Ganan un peón por ahora, pero el suyo deja libre d5.",
+        "El peón de e3 abre la diagonal del alfil de f1. Fíjate en el camino hasta c4.",
+        "El caballo sale a f6 y controla e4 y d5, dos casillas del centro.",
+        "El alfil recupera el peón y queda activo. Desde c4 también apunta hacia f7."
+      ],
+      "solutions": [
+        "d2d4"
+      ]
+    },
+    {
+      "id": "gambito-dama-rehusado",
+      "title": "Gambito de dama rehusado",
+      "body": "Las negras sostienen su peón central. Practica cómo sacar dos piezas mientras mantienes la presión en el centro.",
+      "task": "Juega con las blancas y desarrolla el caballo y el alfil.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "hint": "",
+      "category": "Aperturas",
+      "sourceId": "aperturas-chesscom",
+      "url": "https://www.chess.com/openings/Queens-Gambit-Declined",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "e7e6",
+        "b1c3",
+        "g8f6",
+        "c1g5"
+      ],
+      "stepHints": [
+        "Avanza dos casillas el peón que empieza delante de tu dama.",
+        null,
+        "Ataca el peón de d5 con el peón de la columna c.",
+        null,
+        "Saca el caballo de b1 hacia el centro. Desde c3 también ataca d5.",
+        null,
+        "Lleva el alfil de c1 a g5. Si el caballo de f6 se mueve, el alfil apunta a la dama negra."
+      ],
+      "stepExplanations": [
+        "El peón blanco gana espacio y controla c5 y e5.",
+        "Las negras disputan el centro con su peón de d5.",
+        "El peón de c4 ataca d5 en diagonal. Las negras tienen que decidir cómo responder.",
+        "El peón de e6 protege d5. Las negras mantienen su peón en el centro.",
+        "El caballo sale a c3 y añade un segundo ataque sobre d5.",
+        "El caballo negro sale a f6 y añade otra defensa a d5.",
+        "El alfil apunta a la dama negra a través del caballo de f6. Si el caballo se mueve, la dama queda expuesta."
+      ],
+      "solutions": [
+        "d2d4"
+      ]
+    },
+    {
+      "id": "apertura-espanola",
+      "title": "Apertura española",
+      "body": "Empieza ocupando el centro. Luego saca el caballo y lleva tu alfil a b5 para presionar al caballo que defiende e5.",
+      "task": "Juega las tres primeras jugadas de las blancas.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "hint": "",
+      "category": "Aperturas",
+      "sourceId": "aperturas-chesscom",
+      "url": "https://www.chess.com/openings/Ruy-Lopez-Opening",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5"
+      ],
+      "stepHints": [
+        "Lleva el peón que está delante de tu rey dos casillas hacia el centro.",
+        null,
+        "Salta con el caballo de g1 a f3 para atacar el peón de e5.",
+        null,
+        "Desde f1, desliza tu alfil por la diagonal hasta b5."
+      ],
+      "stepExplanations": [
+        "El peón ocupa el centro y deja libre la diagonal del alfil de f1.",
+        "Las negras responden ocupando e5 y disputan el centro.",
+        "El caballo sale a f3 y ataca el peón negro de e5.",
+        "El caballo de c6 defiende e5. Ahora es una pieza importante para las negras.",
+        "El alfil de b5 ataca al caballo que defiende e5. Las blancas también dejan libre f1 para enrocar más adelante."
+      ],
+      "solutions": [
+        "e2e4"
+      ]
+    },
+    {
+      "id": "morphy-mate-opera",
+      "title": "El mate de la Ópera",
+      "body": "París, 1858. Ponte en el lugar de Paul Morphy. Tienes tres jugadas con blancas para rematar la partida. Fíjate en cómo el alfil y la torre dominan las casillas junto al rey.",
+      "task": "Reproduce el final de Morphy y da jaque mate.",
+      "fen": "4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 2 15",
+      "hint": "",
+      "category": "Partidas históricas",
+      "sourceId": "morphy-opera",
+      "url": "https://www.chesscenter.net/files/NotationANOperaHse.pdf#page=2",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "b5d7",
+        "f6d7",
+        "b3b8",
+        "d7b8",
+        "d1d8"
+      ],
+      "stepHints": [
+        "Tu alfil puede capturar la torre de d7 y dar jaque.",
+        null,
+        "Da jaque con la dama desde b8 para atraer al caballo que bloquea la columna d.",
+        null,
+        "La columna d ya está libre. Sube tu torre hasta la última fila."
+      ],
+      "stepExplanations": [
+        "El alfil captura la torre y da jaque por la diagonal hacia e8.",
+        "El caballo toma el alfil y para el jaque. Ahora ese caballo bloquea la columna de la torre blanca.",
+        "La dama da jaque desde b8. Morphy la ofrece para atraer al caballo fuera de la columna d.",
+        "El caballo captura la dama. Mira la columna d: ya no hay nada entre la torre blanca y d8.",
+        "La torre da jaque desde d8. El alfil blanco protege la torre y controla e7. El rey no tiene escapatoria."
+      ],
+      "solutions": [
+        "b5d7"
+      ]
+    },
+    {
+      "id": "apertura-italiana",
+      "title": "Apertura italiana",
+      "body": "Saca el caballo y el alfil, protege el centro y pon a salvo a tu rey con el enroque.",
+      "task": "Desarrolla tus piezas y termina con el enroque corto.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "hint": "",
+      "category": "Aperturas",
+      "sourceId": "aperturas-chesscom",
+      "url": "https://www.chess.com/openings/Italian-Game",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1c4",
+        "f8c5",
+        "d2d3",
+        "g8f6",
+        "e1g1"
+      ],
+      "stepHints": [
+        "Avanza el peón delante del rey hasta e4.",
+        null,
+        "Desarrolla el caballo de g1 para atacar e5.",
+        null,
+        "Lleva el alfil de f1 a c4 y mira la diagonal hacia f7.",
+        null,
+        "Avanza el peón de d2 una casilla para defender e4.",
+        null,
+        "Para enrocar, mueve el rey de e1 a g1."
+      ],
+      "stepExplanations": [
+        "El peón ocupa el centro y abre una diagonal para el alfil de f1.",
+        "Las negras colocan su peón en el centro y controlan d4 y f4.",
+        "El caballo sale a f3 y amenaza capturar el peón central.",
+        "El caballo de c6 defiende e5. Ahora ese peón tiene un defensor.",
+        "El alfil apunta a f7, un peón que por el momento solo defiende el rey negro.",
+        "Las negras hacen algo parecido: su alfil apunta al peón blanco de f2.",
+        "El peón de d3 sostiene e4 y abre el camino para el otro alfil.",
+        "El caballo negro se desarrolla y presiona e4. El peón de d3 ya lo defiende.",
+        "El rey se refugia tras sus peones y la torre pasa de h1 a f1 en la misma jugada."
+      ],
+      "solutions": [
+        "e2e4"
+      ]
+    },
+    {
+      "id": "siciliana-abierta",
+      "title": "Siciliana abierta",
+      "body": "Las negras atacan el centro desde un costado. Con blancas, abre la partida cambiando peones y coloca un caballo en d4.",
+      "task": "Cambia el peón central y desarrolla los dos caballos.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "hint": "",
+      "category": "Aperturas",
+      "sourceId": "aperturas-chesscom",
+      "url": "https://www.chess.com/openings/Sicilian-Defense",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "d7d6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "g8f6",
+        "b1c3"
+      ],
+      "stepHints": [
+        "Avanza dos casillas el peón delante de tu rey.",
+        null,
+        "Saca el caballo a f3 para apoyar d4.",
+        null,
+        "Lleva el peón de d2 a d4, junto al peón de e4.",
+        null,
+        "Recupera el peón con el caballo de f3.",
+        null,
+        "Saca el otro caballo a c3 para proteger e4."
+      ],
+      "stepExplanations": [
+        "Las blancas ocupan e4 y ganan espacio en el centro.",
+        "El peón de c5 controla d4. Así, las negras disputan el centro desde otro ángulo.",
+        "Desde f3, el caballo puede defender el peón que vas a llevar a d4.",
+        "El peón de d6 controla e5 y despeja la diagonal de su alfil de c8.",
+        "Las blancas ofrecen el cambio en d4 para abrir el centro y activar sus piezas.",
+        "El peón de c5 captura en d4. Las negras cambian un peón lateral por uno central.",
+        "El caballo recupera el peón y queda en el centro, desde donde domina muchas casillas.",
+        "El caballo de f6 presiona e4. Las blancas necesitan un defensor.",
+        "El caballo de c3 protege e4. Ya tienes dos piezas activas y espacio para seguir desarrollándote."
+      ],
+      "solutions": [
+        "e2e4"
+      ]
+    },
+    {
+      "id": "caro-kann-avance",
+      "title": "Caro-Kann del avance",
+      "body": "Juega con blancas contra la Caro-Kann. Aprende a ganar espacio y a preparar el enroque en un centro cerrado.",
+      "task": "Avanza el peón de e4 y desarrolla tu caballo.",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "hint": "",
+      "category": "Aperturas",
+      "sourceId": "aperturas-chesscom",
+      "url": "https://www.chess.com/openings/Caro-Kann-Defense-Advance-Variation",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "e2e4",
+        "c7c6",
+        "d2d4",
+        "d7d5",
+        "e4e5",
+        "c8f5",
+        "g1f3"
+      ],
+      "stepHints": [
+        "Pon el peón del rey en e4.",
+        null,
+        "Pon tu segundo peón central en d4.",
+        null,
+        "Avanza el peón de e4 a e5.",
+        null,
+        "Desarrolla el caballo de g1 hacia f3."
+      ],
+      "stepExplanations": [
+        "Las blancas ocupan el centro y abren paso a la dama y al alfil.",
+        "El peón de c6 prepara d5. Si las blancas capturan allí, las negras pueden recuperar con un peón.",
+        "Los peones de d4 y e4 dan espacio a las piezas blancas.",
+        "El peón de d5 ataca e4. Las blancas tienen que decidir qué hacer con ese peón.",
+        "El peón gana espacio y controla f6, una casilla habitual del caballo negro.",
+        "El alfil sale a f5 antes de que un posible peón en e6 le cierre el camino.",
+        "El caballo ayuda a proteger d4 y e5 al tiempo que deja libre g1 para el enroque."
+      ],
+      "solutions": [
+        "e2e4"
+      ]
+    },
+    {
+      "id": "gambito-evans",
+      "title": "Gambito Evans",
+      "body": "Partimos de una apertura italiana. Ofrece un peón del flanco para mover el alfil rival y ganar tiempo en el centro.",
+      "task": "Ofrece el peón de b4 y luego construye un centro con c3 y d4.",
+      "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "hint": "",
+      "category": "Aperturas",
+      "sourceId": "aperturas-chesscom",
+      "url": "https://www.chess.com/openings/Evans-Gambit",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "b2b4",
+        "c5b4",
+        "c2c3",
+        "b4a5",
+        "d2d4"
+      ],
+      "stepHints": [
+        "Ataca al alfil de c5 avanzando el peón de b2 a b4.",
+        null,
+        "Ataca al alfil con el peón de c2, un paso hacia adelante.",
+        null,
+        "Avanza el peón de dama a d4. El peón de c3 lo apoya."
+      ],
+      "stepExplanations": [
+        "El peón de b4 ataca al alfil de c5, aunque ese mismo alfil puede capturarlo.",
+        "El alfil negro toma el peón. Las blancas pueden obligarlo a moverse otra vez.",
+        "El peón de c3 ataca al alfil y prepara d4 al mismo tiempo.",
+        "El alfil retrocede a a5 y conserva una diagonal activa hacia c3.",
+        "Las blancas forman un centro fuerte. Ese espacio y los turnos ganados son la compensación por el peón."
+      ],
+      "solutions": [
+        "b2b4"
+      ]
+    },
+    {
+      "id": "mate-legal",
+      "title": "Mate de Légal",
+      "body": "Las negras pueden ganar la dama si muerden el anzuelo. Busca cómo el alfil y los dos caballos pueden dar mate juntos.",
+      "task": "Reproduce el mate si las negras aceptan la dama.",
+      "fen": "r2qkbnr/ppp2ppp/2np4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 2 5",
+      "hint": "",
+      "category": "Trampas de apertura",
+      "sourceId": "legal-chesscom",
+      "url": "https://www.chess.com/article/view/qampa-with-coach-heisman-mar-7-2014",
+      "license": "CC BY 4.0 (explicaciones)",
+      "line": [
+        "f3e5",
+        "g4d1",
+        "c4f7",
+        "e8e7",
+        "c3d5"
+      ],
+      "stepHints": [
+        "Captura el peón de e5 con el caballo de f3. Mira qué queda expuesto en d1.",
+        null,
+        "Da jaque con tu alfil capturando en f7. Tu caballo de e5 protege esa casilla.",
+        null,
+        "El caballo de c3 puede dar el último jaque saltando a d5."
+      ],
+      "stepExplanations": [
+        "El caballo toma e5 y deja a la dama a merced del alfil. La trampa depende de que las negras la capturen.",
+        "El alfil toma la dama, pero pierde un turno lejos de su rey. Las negras tenían otras respuestas.",
+        "El alfil da jaque en f7. El rey no puede capturarlo porque el caballo de e5 lo protege.",
+        "El rey va a e7. Sus propias piezas ocupan varias casillas cercanas.",
+        "El caballo de d5 da mate. El otro caballo y el alfil cubren las casillas de escape que quedan."
+      ],
+      "solutions": [
+        "f3e5"
+      ]
     }
   ],
   "readings": [
@@ -389,6 +755,24 @@
       "name": "Lichess · Practicar",
       "url": "https://lichess.org/es/practice",
       "note": "Práctica gratuita en Lichess con mates, finales y tácticas como el ataque doble."
+    },
+    {
+      "id": "aperturas-chesscom",
+      "name": "Chess.com · Explorador de aperturas",
+      "url": "https://www.chess.com/openings",
+      "note": "Referencia para los nombres y las secuencias de apertura. Las explicaciones de los retos son de Ajedrex."
+    },
+    {
+      "id": "morphy-opera",
+      "name": "C&O Family Chess Center · Partida de la Ópera",
+      "url": "https://www.chesscenter.net/files/NotationANOperaHse.pdf#page=2",
+      "note": "Planilla de la partida de Paul Morphy contra el duque de Brunswick y el conde Isouard, París, 1858."
+    },
+    {
+      "id": "legal-chesscom",
+      "name": "Chess.com · Q&A with Coach Heisman",
+      "url": "https://www.chess.com/article/view/qampa-with-coach-heisman-mar-7-2014",
+      "note": "Referencia para la secuencia del mate de Légal. Las explicaciones son de Ajedrex."
     }
   ]
 }

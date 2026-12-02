@@ -6,6 +6,8 @@ Abre **Ajedrex.html** en un navegador moderno para jugar de inmediato. El archiv
 
 En **Jugar**, toca una pieza y una de las casillas marcadas. «vs. Milo» permite cambiar a dos jugadores en el mismo dispositivo. En **Lecciones**, cada reto muestra una consigna, una posición y una pista. Una solución correcta gana una estrella. Las once lecturas incluyen enlaces al original y a su licencia.
 
+En **Jugar**, toca el botón **Milo** sobre el tablero para elegir Fácil, Intermedio, Difícil, Experto o Adaptativa. El cambio de nivel se aplica desde la próxima jugada de Milo en la misma partida. El modo adaptativo empieza en Intermedio y ajusta un nivel al comenzar otra partida después de una victoria o una derrota por mate. Las tablas y las partidas abandonadas conservan el nivel. Ajedrex guarda la elección y el nivel adaptativo en el navegador.
+
 En **Taller → Piezas del tablero → South Park** puedes ver quién representa cada pieza y elegir **Jugar con South Park**. Cada casilla ocupada muestra la pieza de ajedrez en la esquina superior izquierda. **Colorear por bando** tiñe las figuras del tablero de blanco o negro. El retrato lateral conserva los colores originales, responde al pasar el puntero, tocar o enfocar la pieza y respeta la preferencia del dispositivo de reducir el movimiento. Desde el tablero, **Personalizar piezas** abre el selector de imágenes. Puedes soltar una imagen directamente sobre la pieza en el tablero o en el Taller. Si usas el teléfono, toca la pieza y luego **Cambiar imagen** en el retrato. La asignación se aplica a todas las piezas de ese tipo y bando. Para jugar también puedes arrastrar una pieza a una casilla legal. Las piezas sin imagen usan el estilo de partida que elegiste. Puedes reemplazar o quitar cada imagen. Se admiten archivos de hasta 12 MB en formatos que pueda leer tu navegador, como PNG, JPEG, GIF o WebP. Las imágenes se reducen y se guardan en este dispositivo. Abrir la academia en otro navegador comienza una colección nueva de imágenes y estrellas.
 
 Debajo del tablero, **Piezas capturadas** reúne las bajas de cada bando por tipo, con su imagen y cantidad. La salpicadura roja aparece sobre la ficha al caer y queda en su miniatura. Deshacer una jugada también actualiza la bandeja.
@@ -14,7 +16,11 @@ Para personalizar el audio, toca **Sonidos** en el retrato o en una pieza del Ta
 
 La academia incluye cuatro efectos de **Music Jingles**, de Kenney, bajo CC0 1.0. Subida de nivel y Golpe de suerte corresponden a `jingles_NES09` y `jingles_HIT08`. Tropiezo y Fin de ronda corresponden a `jingles_HIT10` y `jingles_HIT15`. Se convirtieron a WAV mono a 22.050 Hz y se ajustó su volumen. Al subir tus propios sonidos para una pieza, puedes marcar los incluidos que quieras mezclar en esa categoría. [Colección original](https://kenney.nl/assets/music-jingles) · [Licencia](https://creativecommons.org/publicdomain/zero/1.0/) · [Procedencia de los archivos](https://github.com/jarlah/dungeon-haskell/blob/master/assets/CREDITS.md)
 
-En el tema South Park, Kenny es el rey de ambos bandos y Cartman es el peón. Al dar mate a Kenny, aparece la escena **¡MATARON A KENNY!** con salpicaduras de cómic. La voz en español depende de las voces disponibles en el navegador. Puedes silenciarla desde **Sonidos**. Si usas una imagen propia para el rey, escribe su frase en **Taller → Rey → Sonidos** para ese bando.
+En el tema South Park, Kenny es el rey de ambos bandos y Cartman es el peón. Al dar mate a Kenny, aparece la escena **¡MATARON A KENNY!** con salpicaduras de cómic. El clip incluido de Myinstants funciona en ambos bandos, incluso sin conexión. En **Taller → South Park → Sonido del mate de Kenny**, puedes escucharlo y cargar otros clips para reemplazarlo. Si falla el audio, Ajedrex intenta usar la voz en español del navegador. Puedes silenciarla desde **Sonidos**. Si usas una imagen propia para el rey, escribe su frase en **Taller → Rey → Sonidos** para ese bando.
+
+## Jugadas legendarias
+
+En **Lecciones → Jugadas legendarias** puedes practicar el gambito de dama aceptado y el rehusado, las aperturas española e italiana, la siciliana abierta, la Caro-Kann del avance, el gambito Evans, el mate de Légal y el final de la partida de la Ópera. Cada línea se abre como una demostración animada. La flecha conecta las casillas y el panel explica qué logra cada movimiento. Puedes pausar, retroceder o avanzar. Con **Practicar yo**, juegas con blancas, el tablero reproduce las respuestas de las negras y **Dame una pista** te ayuda con la jugada actual. El botón centrado encima del tablero abre una **Nueva partida** o permite **Repetir práctica** si estás practicando una línea.
 
 ## Reto del día y repaso de partidas
 
@@ -26,7 +32,7 @@ Ajedrex es independiente de Chess.com. [Documentación de la API](https://www.ch
 
 ## Catálogo y mantenimiento
 
-La fuente editable es `data/catalog.sql`. Contiene las tablas de retos, lecturas, soluciones y fuentes. Las posiciones usan FEN y las soluciones usan UCI, por ejemplo `e2e4`. Conserva los identificadores de las lecciones al cambiar su contenido para que el progreso guardado siga asociado al mismo reto.
+La fuente editable es `data/catalog.sql`. Contiene las tablas de retos, lecturas, soluciones y fuentes. Las secuencias guiadas se guardan en `lesson_steps` con una entrada y una explicación por turno, más una pista en cada jugada del alumno. Las posiciones usan FEN y las soluciones usan UCI, por ejemplo `e2e4`. Conserva los identificadores de las lecciones al cambiar su contenido para que el progreso guardado siga asociado al mismo reto.
 
 Desde la carpeta `academia`, ejecuta estos comandos después de editar el catálogo.
 

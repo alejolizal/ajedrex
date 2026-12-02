@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, chooseMove } from '../dist/engine.js';
+import { Game, chooseMiloMove, chooseMove, nextMiloLevel } from '../dist/engine.js';
 
 function play(game, sequence) {
   for (const move of sequence.split(' ')) assert.ok(game.play(move), move);
@@ -121,4 +121,38 @@ test('el mate no agrega un rey y una captura de pieza coronada conserva su tipo'
   assert.deepEqual(promotion.captures(), []);
   play(promotion, 'a7a8q b8a8');
   assert.deepEqual(promotion.captures(), [{ code: 'wq', square: 'a8' }]);
+});
+
+test('Milo anticipa la recaptura desde Intermedio sin modificar la partida', () => {
+  const game = new Game('3q2k1/4p3/8/8/3R4/8/8/3Q2K1 b - - 0 1');
+  const board = game.board();
+  const legal = game.moves();
+  assert.equal(chooseMiloMove(game, 0), 'd8d4');
+  for (const level of [1, 2, 3]) {
+    const safeMove = chooseMiloMove(game, level);
+    assert.ok(legal.includes(safeMove));
+    assert.notEqual(safeMove, 'd8d4');
+    assert.deepEqual(game.board(), board);
+    assert.deepEqual(game.moves(), legal);
+    assert.equal(game.turn(), 'b');
+    assert.deepEqual(game.captures(), []);
+    assert.equal(game.undo(), false);
+  }
+});
+
+test('los cuatro niveles reconocen un mate inmediato', () => {
+  const game = new Game();
+  play(game, 'f2f3 e7e5 g2g4');
+  for (const level of [0, 1, 2, 3]) assert.equal(chooseMiloMove(game, level), 'd8h4');
+  assert.ok(game.play('d8h4'));
+  assert.equal(chooseMiloMove(game, 3), null);
+});
+
+test('la dificultad adaptativa sube al ganar, baja al perder y se acota', () => {
+  assert.equal(nextMiloLevel(1, 'mate', 'b'), 2);
+  assert.equal(nextMiloLevel(1, 'mate', 'w'), 0);
+  assert.equal(nextMiloLevel(0, 'mate', 'w'), 0);
+  assert.equal(nextMiloLevel(3, 'mate', 'b'), 3);
+  for (const status of ['stalemate', 'draw', 'playing'])
+    assert.equal(nextMiloLevel(1, status, 'b'), 1);
 });

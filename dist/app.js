@@ -1,8 +1,8 @@
 import { fetchDaily, fetchGames, parsePgn } from './chess-com.js';
-import { Game, chooseMove } from './engine.js';
+import { Game, chooseMove, chooseMiloMove, defaultMiloLevel, miloLevels, nextMiloLevel } from './engine.js';
 import { icon, names, piece } from './sprites.js';
 import { southParkName, southParkSprite } from './south-park.js';
-import { addClips, clipsFor, defeatedPiece, enablePlayback, playOutcome, presetEnabled, presets, previewClip, removeClip, stopSounds } from './sounds.js';
+import { addClips, clipsFor, defeatedPiece, enablePlayback, kennyMateClip, playOutcome, presetEnabled, presets, previewClip, removeClip, stopSounds } from './sounds.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) =>
@@ -53,10 +53,13 @@ let selected = '',
   timer,
   message = '',
   toastTimer;
-let dailyStep = 0;
+let lineStep = 0;
+let guide = null;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let replay = null;
 let reviewGames = [];
-const dailyReply = () => lesson?.line && dailyStep % 2 === 1 && !solved;
+const lineReply = () => lesson?.line && lineStep % 2 === 1 && !solved;
+const isGuided = l => Boolean(l?.stepHints);
 const totalLessons = () => catalog.lessons.filter(l => completed.has(l.id)).length;
 let uploadTeam = 'w';
 let inspected = 'b1';
@@ -77,6 +80,14 @@ function save(key, value) {
     return false;
   }
 }
+const savedDifficulty = saved('difficulty', {});
+const difficulty = {
+  selected: miloLevels.some(level => level.id === savedDifficulty.selected) ? savedDifficulty.selected : 'adaptativo',
+  adaptive: Number.isInteger(savedDifficulty.adaptive) && miloLevels[savedDifficulty.adaptive]
+    ? savedDifficulty.adaptive : defaultMiloLevel,
+};
+const currentMiloLevel = () => difficulty.selected === 'adaptativo'
+  ? difficulty.adaptive : miloLevels.findIndex(level => level.id === difficulty.selected);
 let completed = new Set(saved('stars', []));
 let exercises = saved('exercises', []);
 let prefs = saved('style', { theme: 'bosque', set: 'classic' }),
@@ -111,6 +122,8 @@ document
   .querySelectorAll('[data-icon]')
   .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 function restoreFree() {
+  stopGuidePlayback();
+  guide = null;
   clearTimeout(timer);
   stopSounds();
   hideMate();
@@ -223,6 +236,8 @@ function board() {
         target ? 'legal' : '',
         target && code ? 'capture' : '',
         s === hintSquare ? 'hinted' : '',
+        guide && last && s === last.slice(0, 2) ? 'guide-origin' : '',
+        guide && last && s === last.slice(2, 4) ? 'guide-target' : '',
       ].join(' ');
       const character = code && pieceSet(code, prefs.set) === 'southpark' ? southParkName(code[1]) : '';
       const label = code ? `${names[code[1]]} (${code[0] === 'w' ? 'blancas' : 'negras'})` : 'vacía';
@@ -230,7 +245,7 @@ function board() {
       const content = code ? `<span class="board-sprite">${sprite(code)}</span><span class="role-icon" aria-hidden="true">${piece(code)}</span>` : '';
       return `<button class="${cls}" data-s="${s}"${code ? ' data-piece="' + code + '"' : ''}${tooltip} aria-label="${s}, ${label}${character ? ', ' + character : ''}${target ? ', destino posible' : ''}" aria-pressed="${s === selected}">${content}</button>`;
     })
-    .join('');
+    .join('') + (guide && last ? guideArrow(order, last) : '');
   $('board').classList.toggle('team-colors', Boolean(prefs.teamColors));
   $('team-colors').checked = Boolean(prefs.teamColors);
   $('play-area').classList.toggle('flipped-layout', flipped);
@@ -248,6 +263,7 @@ function board() {
 function stateText() {
   const status = game.status(),
     side = game.turn() === 'w' ? 'blancas' : 'negras';
+  if (guide) return game.status() === 'mate' ? 'Jaque mate' : 'Demostración';
   if (replay && !replay.practice) return 'Repaso · ' + (replay.step ? replay.moves[replay.step - 1].san : 'posición inicial');
   if (solved) return '¡Lección completada!';
   if (status === 'mate')
@@ -255,7 +271,7 @@ function stateText() {
   if (status === 'draw') return 'Tablas';
   if (status === 'stalemate') return 'Tablas por ahogado';
   if (status === 'check') return 'Jaque a las ' + side;
-  if (lesson?.line) return dailyReply() ? 'Respuesta del rival…' : 'Tu turno · ' + side;
+  if (lesson?.line) return lineReply() ? 'Respuesta del rival…' : 'Tu turno · ' + side;
   if (lesson || replay?.practice) return 'Turno de ' + side;
   if (free.mode === 'solo')
     return game.turn() === 'w' ? 'Tu turno' : 'Milo está pensando…';
@@ -299,15 +315,19 @@ function render() {
   renderCaptures();
   if (game.status() !== 'mate') hideMate();
   renderReplay();
+  renderGuide();
   const credit = $('challenge-credit');
   const source = lesson?.url;
   credit.classList.toggle('hidden', !source);
-  credit.innerHTML = source ? `<a href="${esc(source)}" target="_blank" rel="noopener">Ver original en Chess.com</a>${lesson.date ? ' · ' + esc(lesson.date) : ''}` : '';
-  $('task-strip').classList.toggle('hidden', !lesson);
+  const sourceLabel = lesson?.date || lesson?.personal ? 'Ver original en Chess.com' : 'Ver la referencia';
+  credit.innerHTML = source ? `<a href="${esc(source)}" target="_blank" rel="noopener">${sourceLabel}</a>${lesson.date ? ' · ' + esc(lesson.date) : ''}` : '';
+  $('task-strip').classList.toggle('hidden', !lesson || Boolean(guide));
+  const guideProgress = isGuided(lesson)
+    ? ` · Jugada ${Math.floor(lineStep / 2) + 1} de ${Math.ceil(lesson.line.length / 2)}` : '';
   $('task-strip').textContent = lesson
     ? solved
       ? '★ ' + lesson.title + ' · Completada'
-      : lesson.task
+      : lesson.task + guideProgress
     : '';
   const neutralPlayers = Boolean(replay || lesson?.line || lesson?.personal);
   const opponent = neutralPlayers || free.mode === 'duo' ? 'Negras' : 'Milo';
@@ -315,10 +335,13 @@ function render() {
   $('board-title').textContent = lesson
     ? 'Reto de la lección'
     : 'Tablero de práctica';
+  if (isGuided(lesson)) $('board-title').textContent = lesson.title;
   if (replay) $('board-title').textContent = replay.practice ? 'Practicar desde esta posición' : replay.title;
   $('mode').innerHTML = replay ? 'Salir del repaso' : lesson
-    ? 'Salir del reto'
-    : (free.mode === 'duo' ? 'Dos jugadores' : 'vs. Milo') + ' <span>⌄</span>';
+    ? guide ? 'Volver a lecciones' : 'Salir del reto'
+    : (free.mode === 'duo' ? 'Dos jugadores' : 'Milo · ' + miloLevels[currentMiloLevel()].name) + ' <span>⌄</span>';
+  if (lesson || replay) $('mode').removeAttribute('aria-haspopup');
+  else $('mode').setAttribute('aria-haspopup', 'dialog');
   const topLabel = lesson && !neutralPlayers ? 'Negras' : opponent;
   const bottomLabel = lesson && !neutralPlayers ? 'Tú' : white;
   $('top-player').textContent = flipped ? bottomLabel : topLabel;
@@ -331,13 +354,14 @@ function render() {
   $('game-status').textContent = stateText();
   $('message').innerHTML = advice();
   $('undo').disabled = !!lesson || (replay ? !replay.practice || !replay.movesMade.length : !free.moves.length);
-  $('new').disabled = Boolean(replay);
+  $('new').parentElement.classList.toggle('hidden', Boolean(replay || guide));
   $('hint').classList.toggle('hidden', solved || (replay && !replay.practice));
-  $('next-challenge').classList.toggle('hidden', !solved || Boolean(lesson?.line || lesson?.personal));
-  $('new-label').textContent = lesson ? 'Repetir reto' : 'Nueva partida';
+  $('next-challenge').classList.toggle('hidden', !solved || Boolean(lesson?.date || lesson?.personal));
+  $('next-challenge').textContent = isGuided(lesson) ? 'Otra práctica' : 'Siguiente lección';
+  $('new-label').textContent = isGuided(lesson) ? 'Repetir práctica' : lesson ? 'Repetir reto' : 'Nueva partida';
   $('hint').disabled =
     terminal.includes(game.status()) ||
-    dailyReply() || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b');
+    lineReply() || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b');
   $('star-count').textContent = completed.size;
   const next = featured();
   if (next) {
@@ -361,7 +385,7 @@ function scheduleBot() {
   )
     return;
   timer = setTimeout(() => {
-    const m = chooseMove(game);
+    const m = chooseMiloMove(game, currentMiloLevel());
     if (m) commit(m);
   }, 420);
 }
@@ -396,9 +420,10 @@ function commit(move) {
   if (!game.play(move)) return;
   if (from === inspected || selected === from) inspected = to;
   const defeated = defeatedPiece(move, mover, before[squares.indexOf(to)], game.status());
+  const isKennyMate = game.status() === 'mate' && pieceSet(defeated, prefs.set) === 'southpark';
   const phrase = game.status() === 'mate' ? matePhrase(defeated) : '';
   if (defeated && !prefs.muted) {
-    playOutcome(mover, defeated, soundChoicesFor, asset, phrase).catch(() => toast('No se pudo reproducir el sonido.'));
+    playOutcome(mover, defeated, soundChoicesFor, asset, phrase, isKennyMate).catch(() => toast('No se pudo reproducir el sonido.'));
   }
   selected = '';
   hintSquare = '';
@@ -406,10 +431,10 @@ function commit(move) {
   message = '';
   if (lesson) {
     if (lesson.line) {
-      dailyStep++;
-      save('dailyProgress', { ...saved('dailyProgress', {}), [lesson.id]: dailyStep });
+      lineStep++;
+      if (lesson.date) save('dailyProgress', { ...saved('dailyProgress', {}), [lesson.id]: lineStep });
     }
-    solved = !lesson.line || dailyStep === lesson.line.length;
+    solved = !lesson.line || lineStep === lesson.line.length;
     if (solved) awardStar(lesson.id);
   } else if (replay?.practice) {
     replay.movesMade.push(move);
@@ -421,20 +446,20 @@ function commit(move) {
   const capture = game.lastCapture();
   if (capture) animateCapture(capture);
   if (phrase) showMate(phrase);
-  if (dailyReply()) scheduleDailyReply();
+  if (lineReply()) scheduleLineReply();
   else scheduleBot();
 }
-function scheduleDailyReply() {
-  if (dailyReply()) {
+function scheduleLineReply() {
+  if (lineReply()) {
     const currentLesson = lesson;
     timer = setTimeout(() => {
-      if (lesson === currentLesson && dailyReply()) commit(lesson.line[dailyStep]);
+      if (lesson === currentLesson && lineReply()) commit(lesson.line[lineStep]);
     }, 420);
   }
 }
 function attempt(move) {
-  if (dailyReply() || (replay && !replay.practice)) return;
-  const answers = lesson?.line ? [lesson.line[dailyStep]] : lesson?.solutions;
+  if (guide || lineReply() || (replay && !replay.practice)) return;
+  const answers = lesson?.line ? [lesson.line[lineStep]] : lesson?.solutions;
   if (answers && !answers.includes(move)) {
     selected = '';
     hintSquare = '';
@@ -448,7 +473,7 @@ function attempt(move) {
 }
 function selectSquare(s) {
   if (
-    solved || dailyReply() || (replay && !replay.practice) ||
+    guide || solved || lineReply() || (replay && !replay.practice) ||
     terminal.includes(game.status()) ||
     (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')
   )
@@ -489,7 +514,7 @@ let ignoreBoardClick = false;
 const boardEl = $('board');
 boardEl.onpointerdown = e => {
   ignoreBoardClick = false;
-  if (!e.isPrimary || e.button !== 0 || solved || dailyReply() || (replay && !replay.practice) || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')) return;
+  if (!e.isPrimary || e.button !== 0 || guide || solved || lineReply() || (replay && !replay.practice) || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')) return;
   const cell = e.target.closest('.square[data-piece]');
   if (!cell || !game.moves(cell.dataset.s).length) return;
   moveDrag = { id: e.pointerId, from: cell.dataset.s, x: e.clientX, y: e.clientY, ghost: null };
@@ -569,14 +594,14 @@ $('board').onkeydown = (e) => {
   }
 };
 $('hint').onclick = () => {
-  const move = lesson?.line ? lesson.line[dailyStep] : lesson ? lesson.solutions[0] : chooseMove(game);
+  const move = lesson?.line ? lesson.line[lineStep] : lesson ? lesson.solutions[0] : chooseMove(game);
   if (!move) return;
   selected = move.slice(0, 2);
   inspected = selected;
   hintSquare = move.slice(2, 4);
   const code = game.board()[squares.indexOf(selected)];
   message = lesson
-    ? lesson.hint || ('Mira la pieza en ' + hintSquare + '.')
+    ? lesson.stepHints?.[lineStep] || lesson.hint || ('Mira la pieza en ' + hintSquare + '.')
     : 'Prueba con ' +
       names[code[1]].toLowerCase() +
       ' de ' +
@@ -615,6 +640,10 @@ $('undo').onclick = () => {
   render();
 };
 function startFree(mode) {
+  if (free.mode === 'solo' && difficulty.selected === 'adaptativo' && game.status() === 'mate') {
+    difficulty.adaptive = nextMiloLevel(difficulty.adaptive, game.status(), game.turn());
+    save('difficulty', difficulty);
+  }
   replay = null;
   stopSounds();
   inspected = 'b1';
@@ -631,10 +660,12 @@ function startFree(mode) {
   save('game', free);
   render();
 }
-function startLesson(l) {
+function startLesson(l, demonstrate = isGuided(l)) {
   if (!l) return;
+  stopGuidePlayback();
+  guide = demonstrate ? { step: 0, playing: false, timer: null } : null;
   replay = null;
-  dailyStep = 0;
+  lineStep = 0;
   stopSounds();
   hideMate();
   inspected = (l.line || l.solutions)[0].slice(0, 2);
@@ -648,12 +679,16 @@ function startLesson(l) {
   flipped = Boolean((l.line || l.personal) && game.turn() === 'b');
   solved = false;
   location.hash = 'jugar';
+  route();
   render();
+  $('board-title').focus({ preventScroll: true });
   $('board-title').scrollIntoView({ block: 'nearest' });
+  if (guide && !reducedMotion.matches) playGuide(1400);
 }
 $('start-lesson').onclick = () => startLesson(featured());
 $('next-challenge').onclick = () => {
-  const next = catalog.lessons.find((l) => !completed.has(l.id));
+  const guided = isGuided(lesson);
+  const next = catalog.lessons.find(l => isGuided(l) === guided && !completed.has(l.id));
   if (next) startLesson(next);
   else location.hash = 'lecciones';
 };
@@ -668,17 +703,30 @@ $('mode').onclick = () => {
   }
   modal(
     'Modo de juego',
-    '<div class="dialog-stack"><p>Elige con quién jugar. Cambiar de modo empieza una partida nueva.</p><button class="primary" data-mode="solo">Jugar con Milo</button><button class="secondary" data-mode="duo">Dos personas en este dispositivo</button></div>',
+    `<div class="dialog-stack">
+      <h3>Dificultad de Milo</h3>
+      <div class="difficulty-options">
+        <button type="button" class="secondary" data-difficulty="adaptativo" aria-pressed="${difficulty.selected === 'adaptativo'}">
+          <strong>Adaptativa · ${miloLevels[difficulty.adaptive].name}</strong>
+          <small>Sube un nivel si ganas y baja uno si pierdes. Se ajusta al empezar otra partida.</small>
+        </button>
+        ${miloLevels.map(level => `<button type="button" class="secondary" data-difficulty="${level.id}" aria-pressed="${difficulty.selected === level.id}">
+          <strong>${level.name}</strong><small>${level.description}</small>
+        </button>`).join('')}
+      </div>
+      ${free.mode === 'solo' ? '<button class="secondary" data-mode="duo">Dos personas en este dispositivo</button>' :
+        '<p>Elegir un nivel inicia una partida con Milo.</p>'}
+    </div>`,
   );
 };
 $('new').onclick = () => {
   if (lesson) {
-    if (lesson.line) {
+    if (lesson.date) {
       const progress = saved('dailyProgress', {});
       delete progress[lesson.id];
       save('dailyProgress', progress);
     }
-    startLesson(lesson);
+    startLesson(lesson, false);
     return;
   }
   if (!free.moves.length) {
@@ -701,6 +749,17 @@ $('dialog-body').onclick = (e) => {
   const btn = e.target.closest('button');
   if (!btn || e.target.closest('#exercise-form')) return;
   dialog.close();
+  if (btn.dataset.difficulty) {
+    difficulty.selected = btn.dataset.difficulty;
+    save('difficulty', difficulty);
+    if (free.mode === 'duo') startFree('solo');
+    else {
+      render();
+      scheduleBot();
+    }
+    $('mode').focus();
+    return;
+  }
   if (btn.dataset.promotion) attempt(btn.dataset.promotion);
   if (btn.dataset.mode && btn.dataset.mode !== free.mode)
     startFree(btn.dataset.mode);
@@ -712,18 +771,21 @@ async function soundChoicesFor(code) {
   return [...personal, ...presets.filter(clip => presetEnabled(clip, personal, prefs.presetChoices?.[code]))];
 }
 function openSoundEditor(code) {
+  const kenny = code === 'kenny';
   const side = code[0] === 'w' ? 'blancas' : 'negras';
-  const groups = [['win', 'Triunfo'], ['loss', 'Derrota']];
-  modal('Sonidos · ' + names[code[1]] + ' (' + side + ')', `
+  const groups = kenny ? [['mate', 'Jaque mate']] : [['win', 'Triunfo'], ['loss', 'Derrota']];
+  const title = kenny ? 'Sonido del mate de Kenny' : 'Sonidos · ' + names[code[1]] + ' (' + side + ')';
+  modal(title, `
     <div id="sound-editor">
-      <p>Al capturar o dar mate suena el triunfo de la pieza que juega. Después suena la derrota de la pieza capturada o del rey en mate.</p>
-      <p>Se elige un sonido al azar de cada lista. Si subes los tuyos, marca los incluidos que quieras mezclar.</p>
+      ${kenny ? `<p>El clip de <a href="https://www.myinstants.com/es/instant/omg-you-killed-kenny/" target="_blank" rel="noopener noreferrer">Myinstants</a> viene incluido. Puedes agregar otros clips para reemplazarlo en el mate de ambos bandos.</p>
+        <button type="button" class="secondary" data-listen="${kennyMateClip}">Escuchar clip incluido</button>` :
+      '<p>Al capturar o dar mate suena el triunfo de la pieza que juega. Después suena la derrota de la pieza capturada o del rey en mate.</p><p>Se elige un sonido al azar de cada lista. Si subes los tuyos, marca los incluidos que quieras mezclar.</p>'}
       <label class="sound-enabled"><input type="checkbox" data-enable-sounds ${prefs.muted ? '' : 'checked'}> Reproducir sonidos al jugar</label>
       ${code[1] === 'k' ? `<label>Frase para el mate de tu rey personalizado <input id="mate-message" maxlength="70" value="${esc(prefs.mateMessages?.[code])}" placeholder="Escribe una frase"></label>` : ''}
       <fieldset class="sound-fields">${groups.map(([key, name]) => `
         <section><h3>${name}</h3><ul data-presets="${key}"></ul><ul data-list="${key}"></ul>
         <label class="sound-upload">Agregar sonidos de ${name.toLowerCase()}<input class="sr" type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a" data-audio="${key}"></label></section>`).join('')}</fieldset>
-      <p class="sound-status">Sonidos incluidos de <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener">Kenney · Music Jingles (CC0)</a>.</p>
+      ${kenny ? '' : '<p class="sound-status">Sonidos incluidos de <a href="https://kenney.nl/assets/music-jingles" target="_blank" rel="noopener">Kenney · Music Jingles (CC0)</a>.</p>'}
       <p role="status" class="sound-status"></p>
     </div>`);
   const editor = $('sound-editor');
@@ -812,6 +874,147 @@ function unlockGameAudio() {
 document.addEventListener('click', unlockGameAudio, true);
 document.addEventListener('pointerup', unlockGameAudio, true);
 
+function guideArrow(order, move) {
+  const start = order.indexOf(move.slice(0, 2));
+  const end = order.indexOf(move.slice(2, 4));
+  const dx = (end % 8) - (start % 8);
+  const dy = Math.floor(end / 8) - Math.floor(start / 8);
+  const distance = Math.hypot(dx, dy);
+  const left = (start % 8 + .5 + dx / distance * .19) * 12.5;
+  const top = (Math.floor(start / 8) + .5 + dy / distance * .19) * 12.5;
+  const length = (distance - .46) * 12.5;
+  const angle = Math.atan2(dy, dx);
+  return `<i class="guide-arrow" aria-hidden="true" style="--x:${left}%;--y:${top}%;--length:${length}%;--angle:${angle}rad"></i>`;
+}
+
+function guideCastle(move) {
+  const from = move.slice(0, 2);
+  const to = move.slice(2, 4);
+  const king = game.board()[squares.indexOf(to)]?.[1] === 'k';
+  return king && Math.abs(files.indexOf(from[0]) - files.indexOf(to[0])) === 2;
+}
+
+function animateGuideMove(move) {
+  if (reducedMotion.matches) return;
+  const from = move.slice(0, 2);
+  const to = move.slice(2, 4);
+  animateGuidePiece(from, to);
+  if (guideCastle(move)) {
+    const short = to[0] === 'g';
+    animateGuidePiece((short ? 'h' : 'a') + to[1], (short ? 'f' : 'd') + to[1]);
+  }
+}
+
+function animateGuidePiece(origin, target) {
+  const from = $('board').querySelector('[data-s="' + origin + '"]');
+  const to = $('board').querySelector('[data-s="' + target + '"]');
+  const figure = to?.querySelector('.board-sprite');
+  if (!from || !figure?.animate) return;
+  const dx = from.offsetLeft - to.offsetLeft;
+  const dy = from.offsetTop - to.offsetTop;
+  figure.animate(
+    [{ transform: `translate(${dx}px, ${dy}px) scale(.93)` }, { transform: 'translate(0, 0) scale(1)' }],
+    { duration: 620, easing: 'cubic-bezier(.23, .75, .34, 1)' },
+  );
+}
+
+function renderGuide() {
+  $('play-area').classList.toggle('showing-guide', Boolean(guide));
+  $('move-guide').classList.toggle('hidden', !guide);
+  if (!guide) return;
+  const total = lesson.line.length;
+  $('guide-progress').max = total;
+  $('guide-progress').value = guide.step;
+  $('guide-step').textContent = guide.step
+    ? `Jugada ${guide.step} de ${total} · ${guide.step % 2 ? 'Blancas' : 'Negras'}`
+    : 'Posición inicial';
+  $('guide-prev').disabled = guide.step === 0;
+  $('guide-next').disabled = guide.step === total;
+  $('guide-play').textContent = guide.playing ? 'Pausar' : guide.step === total ? 'Ver de nuevo' : 'Reproducir';
+  if (!guide.step) {
+    $('guide-piece').innerHTML = '';
+    $('guide-piece').title = '';
+    $('guide-move').textContent = lesson.title;
+    $('guide-explanation').textContent = lesson.body;
+    return;
+  }
+  const from = last.slice(0, 2);
+  const to = last.slice(2, 4);
+  const code = game.board()[squares.indexOf(to)];
+  const capture = Boolean(game.lastCapture());
+  $('guide-piece').innerHTML = piece(code);
+  const action = capture ? ' captura en ' : ' a ';
+  const result = game.status() === 'mate' ? ' · Jaque mate' : game.status() === 'check' ? ' · Jaque' : '';
+  const title = guideCastle(last)
+    ? 'Enroque ' + (to[0] === 'g' ? 'corto' : 'largo')
+    : names[code[1]] + action + to;
+  $('guide-move').textContent = title + result;
+  $('guide-explanation').textContent = lesson.stepExplanations[guide.step - 1];
+  $('guide-piece').title = from + ' → ' + to;
+}
+
+function stopGuidePlayback() {
+  if (!guide) return;
+  clearTimeout(guide.timer);
+  guide.playing = false;
+}
+
+function showGuideStep(step, animate = false) {
+  if (!guide || step < 0 || step > lesson.line.length) return;
+  while (guide.step > step) {
+    game.undo();
+    guide.step--;
+  }
+  while (guide.step < step) {
+    if (!game.play(lesson.line[guide.step])) {
+      stopGuidePlayback();
+      renderGuide();
+      return;
+    }
+    guide.step++;
+  }
+  if (guide.step === lesson.line.length) stopGuidePlayback();
+  last = guide.step ? lesson.line[guide.step - 1] : '';
+  render();
+  if (animate && last) animateGuideMove(last);
+}
+
+function playGuide(delay) {
+  clearTimeout(guide.timer);
+  guide.playing = true;
+  $('guide-play').textContent = 'Pausar';
+  guide.timer = setTimeout(() => {
+    if (!guide?.playing) return;
+    showGuideStep(guide.step + 1, true);
+    if (guide.playing) {
+      const words = lesson.stepExplanations[guide.step - 1].split(/\s+/).length;
+      playGuide(Math.max(3100, words * 210));
+    }
+  }, delay);
+}
+
+$('guide-prev').onclick = () => {
+  stopGuidePlayback();
+  showGuideStep(guide.step - 1);
+};
+$('guide-next').onclick = () => {
+  stopGuidePlayback();
+  showGuideStep(guide.step + 1, true);
+};
+$('guide-play').onclick = () => {
+  if (guide.playing) {
+    stopGuidePlayback();
+    renderGuide();
+    return;
+  }
+  if (guide.step === lesson.line.length) showGuideStep(0);
+  playGuide(300);
+};
+$('guide-practice').onclick = () => {
+  startLesson(lesson, false);
+};
+
+
 function showReplayPosition() {
   stopSounds();
   hideMate();
@@ -840,6 +1043,8 @@ function openReplay(entry) {
   const parsed = parsePgn(entry.pgn);
   if (!parsed.moves.length) throw new Error('Esta partida no contiene jugadas.');
   clearTimeout(timer);
+  stopGuidePlayback();
+  guide = null;
   lesson = null;
   solved = false;
   flipped = entry.color === 'b';
@@ -902,13 +1107,13 @@ function startDaily(challenge) {
   const step = saved('dailyProgress', {})[challenge.id] || 0;
   for (const move of challenge.line.slice(0, step)) {
     if (!game.play(move)) break;
-    dailyStep++;
+    lineStep++;
     last = move;
   }
-  solved = dailyStep === challenge.line.length;
+  solved = lineStep === challenge.line.length;
   if (solved) awardStar(challenge.id);
   render();
-  scheduleDailyReply();
+  scheduleLineReply();
 }
 
 async function openDaily(button) {
@@ -980,9 +1185,21 @@ $('library').onchange = async event => {
   }
 };
 
+function lessonCard(l) {
+  return `<button class="page-card lesson-card" data-lesson="${esc(l.id)}">
+    <img src="${asset('./art/lesson' + lessonArt(l) + '.webp')}" alt="">
+    <span><small>${esc(l.category)}</small><h3>${esc(l.title)}</h3>
+    <small>${completed.has(l.id) ? '★ Completado' : isGuided(l) ? 'Ver demostración' : 'Practicar en el tablero'}</small></span>
+  </button>`;
+}
 function library() {
+  const guided = catalog.lessons.filter(isGuided);
   $('library').innerHTML =
     `<div class="page-head"><div><h2>Las lecciones de Milo</h2><p class="page-intro">Elige un reto y resuélvelo en el tablero.</p></div><span>${totalLessons()} de ${catalog.lessons.length} completados</span></div>
+ ${guided.length ? `<section aria-labelledby="legendary-title">
+   <h3 id="legendary-title">Jugadas legendarias</h3>
+   <div class="lesson-grid">${guided.map(lessonCard).join('')}</div>
+ </section>` : ''}
  <section class="page-card chess-com-box">
    <h3>Reto del día</h3>
    <button class="primary" data-daily>Abrir el reto de Chess.com</button>
@@ -1001,7 +1218,7 @@ function library() {
  </section>
  ${exercises.length ? `<section><h3>Mis ejercicios</h3><div class="read-list">${exercises.map(exercise => `
    <button data-exercise="${esc(exercise.id)}">${completed.has(exercise.id) ? '★ ' : ''}${esc(exercise.title)} · ${esc(exercise.sourceTitle)}</button>`).join('')}</div></section>` : ''}
- <div class="lesson-grid">${catalog.lessons.map((l) => `<button class="page-card lesson-card" data-lesson="${esc(l.id)}"><img src="${asset('./art/lesson' + lessonArt(l) + '.webp')}" alt=""><span><small>${esc(l.category)}</small><h3>${esc(l.title)}</h3><small>${completed.has(l.id) ? '★ Completado' : 'Practicar en el tablero'}</small></span></button>`).join('')}</div>
+ <div class="lesson-grid">${catalog.lessons.filter(l => !isGuided(l)).map(lessonCard).join('')}</div>
  <section><h2>Biblioteca de ajedrez</h2><div class="read-list">${catalog.readings.map((r, i) => `<button data-reading="${i}">${icon('book', 17)} &nbsp;${esc(r.title)}</button>`).join('')}</div></section>
  <section class="page-card sources"><details><summary>Fuentes, licencias y base de datos</summary>${catalog.sources.map((s) => `<p>${s.id === 'academia' ? '<b>Ajedrex</b>' : `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`} · ${esc(s.note)}</p>`).join('')}<p><a download="catalog.sqlite3" href="${asset('./data/catalog.sqlite3')}">Descargar catálogo SQLite</a></p></details></section>`;
 }
@@ -1044,7 +1261,7 @@ function workshop() {
    )
    .join(
      '',
-   )}</div>${prefs.set === 'southpark' ? `<ul class="character-guide" aria-label="Personajes y piezas">${Object.entries(names).map(([role, name]) => `<li>${southParkSprite('w' + role)}<span><b>${southParkName(role)}</b><small>${name} · ${short[role]}</small></span></li>`).join('')}</ul><a href="#jugar">Jugar con South Park</a>` : '<p>Con «Mis personajes» puedes usar una imagen distinta por pieza y color. Las imágenes y tus estrellas quedan guardadas en este navegador.</p>'}</section>
+   )}</div>${prefs.set === 'southpark' ? `<ul class="character-guide" aria-label="Personajes y piezas">${Object.entries(names).map(([role, name]) => `<li>${southParkSprite('w' + role)}<span><b>${southParkName(role)}</b><small>${name} · ${short[role]}</small></span></li>`).join('')}</ul><a href="#jugar">Jugar con South Park</a> <button type="button" class="secondary" data-sound-piece="kenny">Sonido del mate de Kenny</button>` : '<p>Con «Mis personajes» puedes usar una imagen distinta por pieza y color. Las imágenes y tus estrellas quedan guardadas en este navegador.</p>'}</section>
  <section class="page-card"><h3 id="image-editor" tabindex="-1">Usar mis imágenes</h3>
  <p>Suelta una imagen en la pieza que quieras cambiar o tócala para elegir un archivo (hasta 12 MB).</p>
  <div class="sets">${['w', 'b'].map((t) => `<button class="set ${uploadTeam === t ? 'selected' : ''}" aria-pressed="${uploadTeam === t}" data-team="${t}">${t === 'w' ? 'Piezas blancas' : 'Piezas negras'}</button>`).join('')}</div>
@@ -1172,6 +1389,10 @@ function route() {
     else a.removeAttribute('aria-current');
   });
   $('play-area').classList.toggle('hidden', page !== 'jugar');
+  if (page !== 'jugar' && guide?.playing) {
+    stopGuidePlayback();
+    renderGuide();
+  }
   $('library').classList.toggle('hidden', page !== 'lecciones');
   $('workshop').classList.toggle('hidden', page !== 'taller');
   if (page === 'lecciones') library();

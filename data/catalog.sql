@@ -24,6 +24,14 @@ CREATE TABLE solutions (
     move TEXT NOT NULL CHECK (length(move) IN (4, 5)),
     PRIMARY KEY (lesson_id, move)
 );
+CREATE TABLE lesson_steps (
+    lesson_id TEXT NOT NULL REFERENCES lessons(id),
+    ply INTEGER NOT NULL CHECK (ply > 0),
+    move TEXT NOT NULL CHECK (length(move) IN (4, 5)),
+    hint TEXT,
+    explanation TEXT NOT NULL CHECK (length(explanation) > 0),
+    PRIMARY KEY (lesson_id, ply)
+);
 CREATE TABLE readings (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -114,6 +122,107 @@ INSERT INTO solutions VALUES
 ('dama','d1d5'), ('rey','e2f3'), ('captura-peon','e4d5'), ('defender-jaque','c1e3'),
 ('enroque','e1g1'), ('al-paso','e5d6'), ('coronacion','a7a8q'), ('mate','a1a8'),
 ('lichess-00sO1-1','e1a5'), ('lichess-00sO1-2','f1d1'), ('lichess-00sHx-1','a2e6'), ('lichess-00sHx-2','f7f8');
+
+INSERT INTO sources VALUES
+('aperturas-chesscom', 'Chess.com · Explorador de aperturas', 'https://www.chess.com/openings',
+ 'Referencia para los nombres y las secuencias de apertura. Las explicaciones de los retos son de Ajedrex.'),
+('morphy-opera', 'C&O Family Chess Center · Partida de la Ópera', 'https://www.chesscenter.net/files/NotationANOperaHse.pdf#page=2',
+ 'Planilla de la partida de Paul Morphy contra el duque de Brunswick y el conde Isouard, París, 1858.');
+
+INSERT INTO lessons VALUES
+('gambito-dama-aceptado', 'Gambito de dama aceptado', 'Aperturas',
+ 'Ofrece un peón para disputar el centro. En esta línea las negras lo capturan y tú lo recuperas con tu alfil.',
+ 'Juega con las blancas y recupera el peón de c4.',
+ 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+ '', 'aperturas-chesscom', 'https://www.chess.com/openings/Queens-Gambit-Accepted', 'CC BY 4.0 (explicaciones)'),
+('gambito-dama-rehusado', 'Gambito de dama rehusado', 'Aperturas',
+ 'Las negras sostienen su peón central. Practica cómo sacar dos piezas mientras mantienes la presión en el centro.',
+ 'Juega con las blancas y desarrolla el caballo y el alfil.',
+ 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+ '', 'aperturas-chesscom', 'https://www.chess.com/openings/Queens-Gambit-Declined', 'CC BY 4.0 (explicaciones)'),
+('apertura-espanola', 'Apertura española', 'Aperturas',
+ 'Empieza ocupando el centro. Luego saca el caballo y lleva tu alfil a b5 para presionar al caballo que defiende e5.',
+ 'Juega las tres primeras jugadas de las blancas.',
+ 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+ '', 'aperturas-chesscom', 'https://www.chess.com/openings/Ruy-Lopez-Opening', 'CC BY 4.0 (explicaciones)'),
+('morphy-mate-opera', 'El mate de la Ópera', 'Partidas históricas',
+ 'París, 1858. Ponte en el lugar de Paul Morphy. Tienes tres jugadas con blancas para rematar la partida. Fíjate en cómo el alfil y la torre dominan las casillas junto al rey.',
+ 'Reproduce el final de Morphy y da jaque mate.',
+ '4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 2 15',
+ '', 'morphy-opera', 'https://www.chesscenter.net/files/NotationANOperaHse.pdf#page=2', 'CC BY 4.0 (explicaciones)');
+
+INSERT INTO lesson_steps VALUES
+('gambito-dama-aceptado', 1, 'd2d4', 'Avanza dos casillas el peón que empieza delante de tu dama.', 'El peón blanco ocupa el centro y controla c5 y e5.'),
+('gambito-dama-aceptado', 2, 'd7d5', NULL, 'Las negras ocupan d5. Desde ahí, su peón controla c4 y e4.'),
+('gambito-dama-aceptado', 3, 'c2c4', 'Ofrece el peón vecino para atacar el peón negro de d5.', 'El peón de c4 ataca d5 en diagonal. Las blancas lo ofrecen para apartar al peón negro del centro.'),
+('gambito-dama-aceptado', 4, 'd5c4', NULL, 'Las negras aceptan el gambito. Ganan un peón por ahora, pero el suyo deja libre d5.'),
+('gambito-dama-aceptado', 5, 'e2e3', 'Avanza una casilla el peón de e2 para abrir la diagonal del alfil.', 'El peón de e3 abre la diagonal del alfil de f1. Fíjate en el camino hasta c4.'),
+('gambito-dama-aceptado', 6, 'g8f6', NULL, 'El caballo sale a f6 y controla e4 y d5, dos casillas del centro.'),
+('gambito-dama-aceptado', 7, 'f1c4', 'Sigue la diagonal del alfil desde f1 hasta el peón negro en c4.', 'El alfil recupera el peón y queda activo. Desde c4 también apunta hacia f7.'),
+('gambito-dama-rehusado', 1, 'd2d4', 'Avanza dos casillas el peón que empieza delante de tu dama.', 'El peón blanco gana espacio y controla c5 y e5.'),
+('gambito-dama-rehusado', 2, 'd7d5', NULL, 'Las negras disputan el centro con su peón de d5.'),
+('gambito-dama-rehusado', 3, 'c2c4', 'Ataca el peón de d5 con el peón de la columna c.', 'El peón de c4 ataca d5 en diagonal. Las negras tienen que decidir cómo responder.'),
+('gambito-dama-rehusado', 4, 'e7e6', NULL, 'El peón de e6 protege d5. Las negras mantienen su peón en el centro.'),
+('gambito-dama-rehusado', 5, 'b1c3', 'Saca el caballo de b1 hacia el centro. Desde c3 también ataca d5.', 'El caballo sale a c3 y añade un segundo ataque sobre d5.'),
+('gambito-dama-rehusado', 6, 'g8f6', NULL, 'El caballo negro sale a f6 y añade otra defensa a d5.'),
+('gambito-dama-rehusado', 7, 'c1g5', 'Lleva el alfil de c1 a g5. Si el caballo de f6 se mueve, el alfil apunta a la dama negra.', 'El alfil apunta a la dama negra a través del caballo de f6. Si el caballo se mueve, la dama queda expuesta.'),
+('apertura-espanola', 1, 'e2e4', 'Lleva el peón que está delante de tu rey dos casillas hacia el centro.', 'El peón ocupa el centro y deja libre la diagonal del alfil de f1.'),
+('apertura-espanola', 2, 'e7e5', NULL, 'Las negras responden ocupando e5 y disputan el centro.'),
+('apertura-espanola', 3, 'g1f3', 'Salta con el caballo de g1 a f3 para atacar el peón de e5.', 'El caballo sale a f3 y ataca el peón negro de e5.'),
+('apertura-espanola', 4, 'b8c6', NULL, 'El caballo de c6 defiende e5. Ahora es una pieza importante para las negras.'),
+('apertura-espanola', 5, 'f1b5', 'Desde f1, desliza tu alfil por la diagonal hasta b5.', 'El alfil de b5 ataca al caballo que defiende e5. Las blancas también dejan libre f1 para enrocar más adelante.'),
+('morphy-mate-opera', 1, 'b5d7', 'Tu alfil puede capturar la torre de d7 y dar jaque.', 'El alfil captura la torre y da jaque por la diagonal hacia e8.'),
+('morphy-mate-opera', 2, 'f6d7', NULL, 'El caballo toma el alfil y para el jaque. Ahora ese caballo bloquea la columna de la torre blanca.'),
+('morphy-mate-opera', 3, 'b3b8', 'Da jaque con la dama desde b8 para atraer al caballo que bloquea la columna d.', 'La dama da jaque desde b8. Morphy la ofrece para atraer al caballo fuera de la columna d.'),
+('morphy-mate-opera', 4, 'd7b8', NULL, 'El caballo captura la dama. Mira la columna d: ya no hay nada entre la torre blanca y d8.'),
+('morphy-mate-opera', 5, 'd1d8', 'La columna d ya está libre. Sube tu torre hasta la última fila.', 'La torre da jaque desde d8. El alfil blanco protege la torre y controla e7. El rey no tiene escapatoria.');
+
+INSERT INTO sources VALUES
+('legal-chesscom', 'Chess.com · Q&A with Coach Heisman', 'https://www.chess.com/article/view/qampa-with-coach-heisman-mar-7-2014', 'Referencia para la secuencia del mate de Légal. Las explicaciones son de Ajedrex.');
+
+INSERT INTO lessons VALUES
+('apertura-italiana', 'Apertura italiana', 'Aperturas', 'Saca el caballo y el alfil, protege el centro y pon a salvo a tu rey con el enroque.', 'Desarrolla tus piezas y termina con el enroque corto.', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '', 'aperturas-chesscom', 'https://www.chess.com/openings/Italian-Game', 'CC BY 4.0 (explicaciones)'),
+('siciliana-abierta', 'Siciliana abierta', 'Aperturas', 'Las negras atacan el centro desde un costado. Con blancas, abre la partida cambiando peones y coloca un caballo en d4.', 'Cambia el peón central y desarrolla los dos caballos.', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '', 'aperturas-chesscom', 'https://www.chess.com/openings/Sicilian-Defense', 'CC BY 4.0 (explicaciones)'),
+('caro-kann-avance', 'Caro-Kann del avance', 'Aperturas', 'Juega con blancas contra la Caro-Kann. Aprende a ganar espacio y a preparar el enroque en un centro cerrado.', 'Avanza el peón de e4 y desarrolla tu caballo.', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '', 'aperturas-chesscom', 'https://www.chess.com/openings/Caro-Kann-Defense-Advance-Variation', 'CC BY 4.0 (explicaciones)'),
+('gambito-evans', 'Gambito Evans', 'Aperturas', 'Partimos de una apertura italiana. Ofrece un peón del flanco para mover el alfil rival y ganar tiempo en el centro.', 'Ofrece el peón de b4 y luego construye un centro con c3 y d4.', 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', '', 'aperturas-chesscom', 'https://www.chess.com/openings/Evans-Gambit', 'CC BY 4.0 (explicaciones)'),
+('mate-legal', 'Mate de Légal', 'Trampas de apertura', 'Las negras pueden ganar la dama si muerden el anzuelo. Busca cómo el alfil y los dos caballos pueden dar mate juntos.', 'Reproduce el mate si las negras aceptan la dama.', 'r2qkbnr/ppp2ppp/2np4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 2 5', '', 'legal-chesscom', 'https://www.chess.com/article/view/qampa-with-coach-heisman-mar-7-2014', 'CC BY 4.0 (explicaciones)');
+
+INSERT INTO lesson_steps VALUES
+('apertura-italiana', 1, 'e2e4', 'Avanza el peón delante del rey hasta e4.', 'El peón ocupa el centro y abre una diagonal para el alfil de f1.'),
+('apertura-italiana', 2, 'e7e5', NULL, 'Las negras colocan su peón en el centro y controlan d4 y f4.'),
+('apertura-italiana', 3, 'g1f3', 'Desarrolla el caballo de g1 para atacar e5.', 'El caballo sale a f3 y amenaza capturar el peón central.'),
+('apertura-italiana', 4, 'b8c6', NULL, 'El caballo de c6 defiende e5. Ahora ese peón tiene un defensor.'),
+('apertura-italiana', 5, 'f1c4', 'Lleva el alfil de f1 a c4 y mira la diagonal hacia f7.', 'El alfil apunta a f7, un peón que por el momento solo defiende el rey negro.'),
+('apertura-italiana', 6, 'f8c5', NULL, 'Las negras hacen algo parecido: su alfil apunta al peón blanco de f2.'),
+('apertura-italiana', 7, 'd2d3', 'Avanza el peón de d2 una casilla para defender e4.', 'El peón de d3 sostiene e4 y abre el camino para el otro alfil.'),
+('apertura-italiana', 8, 'g8f6', NULL, 'El caballo negro se desarrolla y presiona e4. El peón de d3 ya lo defiende.'),
+('apertura-italiana', 9, 'e1g1', 'Para enrocar, mueve el rey de e1 a g1.', 'El rey se refugia tras sus peones y la torre pasa de h1 a f1 en la misma jugada.'),
+('siciliana-abierta', 1, 'e2e4', 'Avanza dos casillas el peón delante de tu rey.', 'Las blancas ocupan e4 y ganan espacio en el centro.'),
+('siciliana-abierta', 2, 'c7c5', NULL, 'El peón de c5 controla d4. Así, las negras disputan el centro desde otro ángulo.'),
+('siciliana-abierta', 3, 'g1f3', 'Saca el caballo a f3 para apoyar d4.', 'Desde f3, el caballo puede defender el peón que vas a llevar a d4.'),
+('siciliana-abierta', 4, 'd7d6', NULL, 'El peón de d6 controla e5 y despeja la diagonal de su alfil de c8.'),
+('siciliana-abierta', 5, 'd2d4', 'Lleva el peón de d2 a d4, junto al peón de e4.', 'Las blancas ofrecen el cambio en d4 para abrir el centro y activar sus piezas.'),
+('siciliana-abierta', 6, 'c5d4', NULL, 'El peón de c5 captura en d4. Las negras cambian un peón lateral por uno central.'),
+('siciliana-abierta', 7, 'f3d4', 'Recupera el peón con el caballo de f3.', 'El caballo recupera el peón y queda en el centro, desde donde domina muchas casillas.'),
+('siciliana-abierta', 8, 'g8f6', NULL, 'El caballo de f6 presiona e4. Las blancas necesitan un defensor.'),
+('siciliana-abierta', 9, 'b1c3', 'Saca el otro caballo a c3 para proteger e4.', 'El caballo de c3 protege e4. Ya tienes dos piezas activas y espacio para seguir desarrollándote.'),
+('caro-kann-avance', 1, 'e2e4', 'Pon el peón del rey en e4.', 'Las blancas ocupan el centro y abren paso a la dama y al alfil.'),
+('caro-kann-avance', 2, 'c7c6', NULL, 'El peón de c6 prepara d5. Si las blancas capturan allí, las negras pueden recuperar con un peón.'),
+('caro-kann-avance', 3, 'd2d4', 'Pon tu segundo peón central en d4.', 'Los peones de d4 y e4 dan espacio a las piezas blancas.'),
+('caro-kann-avance', 4, 'd7d5', NULL, 'El peón de d5 ataca e4. Las blancas tienen que decidir qué hacer con ese peón.'),
+('caro-kann-avance', 5, 'e4e5', 'Avanza el peón de e4 a e5.', 'El peón gana espacio y controla f6, una casilla habitual del caballo negro.'),
+('caro-kann-avance', 6, 'c8f5', NULL, 'El alfil sale a f5 antes de que un posible peón en e6 le cierre el camino.'),
+('caro-kann-avance', 7, 'g1f3', 'Desarrolla el caballo de g1 hacia f3.', 'El caballo ayuda a proteger d4 y e5 al tiempo que deja libre g1 para el enroque.'),
+('gambito-evans', 1, 'b2b4', 'Ataca al alfil de c5 avanzando el peón de b2 a b4.', 'El peón de b4 ataca al alfil de c5, aunque ese mismo alfil puede capturarlo.'),
+('gambito-evans', 2, 'c5b4', NULL, 'El alfil negro toma el peón. Las blancas pueden obligarlo a moverse otra vez.'),
+('gambito-evans', 3, 'c2c3', 'Ataca al alfil con el peón de c2, un paso hacia adelante.', 'El peón de c3 ataca al alfil y prepara d4 al mismo tiempo.'),
+('gambito-evans', 4, 'b4a5', NULL, 'El alfil retrocede a a5 y conserva una diagonal activa hacia c3.'),
+('gambito-evans', 5, 'd2d4', 'Avanza el peón de dama a d4. El peón de c3 lo apoya.', 'Las blancas forman un centro fuerte. Ese espacio y los turnos ganados son la compensación por el peón.'),
+('mate-legal', 1, 'f3e5', 'Captura el peón de e5 con el caballo de f3. Mira qué queda expuesto en d1.', 'El caballo toma e5 y deja a la dama a merced del alfil. La trampa depende de que las negras la capturen.'),
+('mate-legal', 2, 'g4d1', NULL, 'El alfil toma la dama, pero pierde un turno lejos de su rey. Las negras tenían otras respuestas.'),
+('mate-legal', 3, 'c4f7', 'Da jaque con tu alfil capturando en f7. Tu caballo de e5 protege esa casilla.', 'El alfil da jaque en f7. El rey no puede capturarlo porque el caballo de e5 lo protege.'),
+('mate-legal', 4, 'e8e7', NULL, 'El rey va a e7. Sus propias piezas ocupan varias casillas cercanas.'),
+('mate-legal', 5, 'c3d5', 'El caballo de c3 puede dar el último jaque saltando a d5.', 'El caballo de d5 da mate. El otro caballo y el alfil cubren las casillas de escape que quedan.');
 
 INSERT INTO readings VALUES
 ('peon','El peón',

@@ -1294,9 +1294,12 @@ export const Chess = function (fen) {
   }
 
   /* pretty = external move object */
-  function make_pretty(ugly_move) {
+  function make_pretty(ugly_move, notation) {
     var move = clone(ugly_move)
-    move.san = move_to_san(move, generate_moves({ legal: true }))
+    // Ajedrex only needs coordinates and flags while searching.
+    if (notation !== false) {
+      move.san = move_to_san(move, generate_moves({ legal: true }))
+    }
     move.to = algebraic(move.to)
     move.from = algebraic(move.from)
 
@@ -1367,7 +1370,7 @@ export const Chess = function (fen) {
           'verbose' in options &&
           options.verbose
         ) {
-          moves.push(make_pretty(ugly_moves[i]))
+          moves.push(make_pretty(ugly_moves[i], options.notation))
         } else {
           moves.push(
             move_to_san(ugly_moves[i], generate_moves({ legal: true }))
@@ -1862,16 +1865,16 @@ export const Chess = function (fen) {
       /* need to make a copy of move because we can't generate SAN after the
        * move is made
        */
-      var pretty_move = make_pretty(move_obj)
+      var pretty_move = make_pretty(move_obj, options && options.notation)
 
       make_move(move_obj)
 
       return pretty_move
     },
 
-    undo: function () {
+    undo: function (options) {
       var move = undo_move()
-      return move ? make_pretty(move) : null
+      return move ? make_pretty(move, options && options.notation) : null
     },
 
     clear: function () {

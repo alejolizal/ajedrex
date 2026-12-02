@@ -25,7 +25,7 @@ def module_source(path):
 
 def main():
     assets = {}
-    for pattern, mime in [("art/*.webp", "image/webp"), ("audio/*.wav", "audio/wav"), ("data/*.json", "application/json"),
+    for pattern, mime in [("art/*.webp", "image/webp"), ("audio/*.wav", "audio/wav"), ("audio/*.mp3", "audio/mpeg"), ("data/*.json", "application/json"),
                           ("data/*.sqlite3", "application/vnd.sqlite3")]:
         for path in sorted(DIST.glob(pattern)):
             assets["./" + path.relative_to(DIST).as_posix()] = data_uri(path.read_bytes(), mime)

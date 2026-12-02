@@ -43,6 +43,7 @@ export async function clipsFor(code) {
   const db = await database();
   return result(db.transaction('clips').objectStore('clips').index('piece').getAll(code));
 }
+export const kennyMateClip = 'kenny-mate';
 let context, playing, generation = 0;
 function audioContext() {
   if (!context) context = new (window.AudioContext || window.webkitAudioContext)();
@@ -78,8 +79,9 @@ async function playClip(id, token, asset) {
   const ctx = audioContext();
   if (ctx.state !== 'running' || token !== generation) return;
   let bytes;
-  if (presets.some(clip => clip.id === id)) {
-    const response = await fetch(asset('./audio/' + id + '.wav'));
+  if (id === kennyMateClip || presets.some(clip => clip.id === id)) {
+    const file = id === kennyMateClip ? 'kenny.mp3' : id + '.wav';
+    const response = await fetch(asset('./audio/' + file));
     if (!response.ok) throw new Error('No se pudo cargar el sonido incluido.');
     bytes = await response.arrayBuffer();
   } else {
@@ -103,6 +105,7 @@ async function playClip(id, token, asset) {
     };
     source.start();
   });
+  return true;
 }
 export async function previewClip(id, asset) {
   stopSounds();
@@ -143,9 +146,16 @@ function speak(text) {
   });
 }
 
-export async function playOutcome(winner, loser, choicesFor, asset, phrase) {
+export async function playOutcome(winner, loser, choicesFor, asset, phrase, isKennyMate = false) {
   stopSounds();
   const token = generation;
+  if (isKennyMate) {
+    const clip = randomClip(await choicesFor('kenny'), 'mate');
+    if (token !== generation) return;
+    if (clip && await playClip(clip.id, token, asset).catch(() => false)) phrase = '';
+    else if (await playClip(kennyMateClip, token, asset).catch(() => false)) phrase = '';
+  }
+  if (token !== generation) return;
   if (phrase) await speak(phrase);
   if (token !== generation) return;
   for (const [code, kind] of [[winner, 'win'], [loser, 'loss']]) {

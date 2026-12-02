@@ -34,3 +34,57 @@ test('los clips incluidos están listos para jugar y respetan las mezclas por ca
     assert.equal(presetEnabled(preset, [], { [preset.id]: false }), false);
   }
 });
+
+test('el mate de Kenny usa el MP3 incluido y recupera la voz si el audio falla', async () => {
+  const { playOutcome } = await import('../dist/sounds.js');
+  const previous = { window: globalThis.window, speechSynthesis: globalThis.speechSynthesis,
+    SpeechSynthesisUtterance: globalThis.SpeechSynthesisUtterance, fetch: globalThis.fetch };
+  const { readFile } = await import('node:fs/promises');
+  const mp3 = await readFile(new URL('../dist/audio/kenny.mp3', import.meta.url));
+  const paths = [];
+  let played = 0;
+  let available = true;
+  globalThis.fetch = async path => {
+    paths.push(path);
+    return available ? new Response(mp3) : new Response(null, { status: 404 });
+  };
+  const spoke = [];
+  const queried = [];
+  const choices = async code => {
+    queried.push(code);
+    return code === 'kenny' ? [{ id: 15, kind: 'mate' }] : [];
+  };
+  globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  globalThis.speechSynthesis = {
+    speak(voice) { spoke.push(voice.text); voice.onend(); },
+    cancel() {},
+  };
+  globalThis.window = {
+    AudioContext: class {
+      state = 'running';
+      async decodeAudioData(bytes) {
+        assert.deepEqual(Buffer.from(bytes), mp3);
+        return {};
+      }
+      createBufferSource() {
+        return { connect() {}, disconnect() {}, start() { played++; this.onended(); } };
+      }
+    },
+    speechSynthesis, SpeechSynthesisUtterance,
+  };
+  try {
+    await playOutcome('bq', 'wk', choices, path => path, '¡Mataron a Kenny!', true);
+    assert.deepEqual(queried.splice(0), ['kenny', 'bq', 'wk']);
+    assert.deepEqual(paths, ['./audio/kenny.mp3']);
+    assert.equal(played, 1);
+    assert.deepEqual(spoke, []);
+    available = false;
+    await playOutcome('bq', 'wk', choices, path => path, '¡Mataron a Kenny!', true);
+    assert.deepEqual(queried.splice(0), ['kenny', 'bq', 'wk']);
+    assert.deepEqual(spoke, ['¡Mataron a Kenny!']);
+    await playOutcome('bq', 'wp', choices, path => path);
+    assert.deepEqual(queried, ['bq', 'wp']);
+  } finally {
+    Object.assign(globalThis, previous);
+  }
+});

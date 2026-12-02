@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist" / "data"
 
 
-def get_rows(db, query):
-    return [dict(row) for row in db.execute(query)]
+def get_rows(db, query, params=()):
+    return [dict(row) for row in db.execute(query, params)]
 
 
 def export_catalog(db):
@@ -30,7 +30,19 @@ def export_catalog(db):
         moves = [row["move"] for row in db.execute(
             "SELECT move FROM solutions WHERE lesson_id = ? ORDER BY rowid", (lesson["id"],)
         )]
-        if not moves or any(not re.fullmatch("[a-h][1-8][a-h][1-8][qrbn]?", m) for m in moves):
+        steps = get_rows(db, "SELECT ply, move, hint, explanation FROM lesson_steps WHERE lesson_id = ? ORDER BY ply",
+                         (lesson["id"],))
+        if steps:
+            if moves or [step["ply"] for step in steps] != list(range(1, len(steps) + 1)):
+                raise ValueError(f"La lección {lesson['id']} necesita una secuencia ordenada y sin duplicar.")
+            if len(steps) % 2 != 1 or any(not step["hint"] for step in steps[::2]):
+                raise ValueError(f"La lección {lesson['id']} debe acabar en un turno del alumno y dar una pista por turno.")
+            line = [step["move"] for step in steps]
+            lesson["line"] = line
+            lesson["stepHints"] = [step["hint"] for step in steps]
+            lesson["stepExplanations"] = [step["explanation"] for step in steps]
+            moves = line[:1]
+        if not moves or any(not re.fullmatch("[a-h][1-8][a-h][1-8][qrbn]?", m) for m in lesson.get("line", moves)):
             raise ValueError(f"La lección {lesson['id']} necesita soluciones en notación UCI.")
         lesson["solutions"] = moves
     return catalog
