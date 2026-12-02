@@ -13,6 +13,8 @@ for (const lesson of catalog.lessons) {
       assert.ok(game.moves().includes(move), 'Movimiento ilegal: ' + move);
     }
     if (lesson.line) {
+      assert.ok(lesson.goal.title.trim());
+      assert.ok(lesson.goal.detail.trim());
       assert.equal(lesson.stepHints.length, lesson.line.length);
       assert.equal(lesson.stepExplanations.length, lesson.line.length);
       for (const [step, move] of lesson.line.entries()) {

@@ -26,6 +26,8 @@ def export_catalog(db):
         """),
         "sources": get_rows(db, "SELECT id, name, url, note FROM sources ORDER BY rowid"),
     }
+    goals = {row["lesson_id"]: {"title": row["title"], "detail": row["detail"]}
+             for row in db.execute("SELECT lesson_id, title, detail FROM lesson_goals")}
     for lesson in catalog["lessons"]:
         moves = [row["move"] for row in db.execute(
             "SELECT move FROM solutions WHERE lesson_id = ? ORDER BY rowid", (lesson["id"],)
@@ -37,6 +39,9 @@ def export_catalog(db):
                 raise ValueError(f"La lección {lesson['id']} necesita una secuencia ordenada y sin duplicar.")
             if len(steps) % 2 != 1 or any(not step["hint"] for step in steps[::2]):
                 raise ValueError(f"La lección {lesson['id']} debe acabar en un turno del alumno y dar una pista por turno.")
+            if lesson["id"] not in goals:
+                raise ValueError(f"La lección {lesson['id']} necesita un objetivo y un resultado esperado.")
+            lesson["goal"] = goals[lesson["id"]]
             line = [step["move"] for step in steps]
             lesson["line"] = line
             lesson["stepHints"] = [step["hint"] for step in steps]

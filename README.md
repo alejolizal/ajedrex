@@ -20,7 +20,7 @@ En el tema South Park, Kenny es el rey de ambos bandos y Cartman es el peón. Al
 
 ## Jugadas legendarias
 
-En **Lecciones → Jugadas legendarias** puedes practicar el gambito de dama aceptado y el rehusado, las aperturas española e italiana, la siciliana abierta, la Caro-Kann del avance, el gambito Evans, el mate de Légal y el final de la partida de la Ópera. Cada línea se abre como una demostración animada. La flecha conecta las casillas y el panel explica qué logra cada movimiento. Puedes pausar, retroceder o avanzar. Con **Practicar yo**, juegas con blancas, el tablero reproduce las respuestas de las negras y **Dame una pista** te ayuda con la jugada actual. El botón centrado encima del tablero abre una **Nueva partida** o permite **Repetir práctica** si estás practicando una línea.
+En **Lecciones → Jugadas legendarias** puedes practicar el gambito de dama aceptado y el rehusado, las aperturas española e italiana, la siciliana abierta, la Caro-Kann del avance, el gambito Evans, el mate de Légal y el final de la partida de la Ópera. Cada línea se abre como una demostración animada. El objetivo aparece en letras 3D sobre el tablero y el panel describe la ventaja o posición que se espera al finalizar. La flecha conecta las casillas y el panel explica qué logra cada movimiento. Puedes pausar, retroceder o avanzar. Con **Practicar yo**, juegas con blancas, el tablero reproduce las respuestas de las negras y **Dame una pista** te ayuda con la jugada actual. El botón centrado encima del tablero abre una **Nueva partida** o permite **Repetir práctica** si estás practicando una línea.
 
 ## Reto del día y repaso de partidas
 

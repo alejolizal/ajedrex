@@ -251,6 +251,10 @@
       "sourceId": "aperturas-chesscom",
       "url": "https://www.chess.com/openings/Queens-Gambit-Accepted",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Recupera tu peón",
+        "detail": "Al terminar, recuperas el peón que ofreciste en c4, tu alfil queda activo y tu peón de d4 sigue ocupando el centro."
+      },
       "line": [
         "d2d4",
         "d7d5",
@@ -293,6 +297,10 @@
       "sourceId": "aperturas-chesscom",
       "url": "https://www.chess.com/openings/Queens-Gambit-Declined",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Presiona el centro",
+        "detail": "El peón negro sigue en d5, pero lo atacas con tu peón y tu caballo. Tu alfil clava al caballo de f6. Si el caballo se mueve, la dama negra queda expuesta."
+      },
       "line": [
         "d2d4",
         "d7d5",
@@ -335,6 +343,10 @@
       "sourceId": "aperturas-chesscom",
       "url": "https://www.chess.com/openings/Ruy-Lopez-Opening",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Presiona al defensor",
+        "detail": "Tu alfil ataca al caballo que defiende e5. Ya sacaste el caballo y el alfil del lado del rey y dejaste el camino libre para enrocar."
+      },
       "line": [
         "e2e4",
         "e7e5",
@@ -371,6 +383,10 @@
       "sourceId": "morphy-opera",
       "url": "https://www.chesscenter.net/files/NotationANOperaHse.pdf#page=2",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Abre paso a la torre",
+        "detail": "En la partida de Morphy, la dama atrae al caballo negro. La columna d queda libre y la torre da mate, protegida por el alfil."
+      },
       "line": [
         "b5d7",
         "f6d7",
@@ -407,6 +423,10 @@
       "sourceId": "aperturas-chesscom",
       "url": "https://www.chess.com/openings/Italian-Game",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Pon a salvo al rey",
+        "detail": "Tu rey queda enrocado detrás de sus peones, la torre entra en juego y el alfil apunta a f7."
+      },
       "line": [
         "e2e4",
         "e7e5",
@@ -455,6 +475,10 @@
       "sourceId": "aperturas-chesscom",
       "url": "https://www.chess.com/openings/Sicilian-Defense",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Activa tus caballos",
+        "detail": "Tras el intercambio de peones, un caballo ocupa d4 y el otro protege e4. Tus piezas tienen espacio para moverse."
+      },
       "line": [
         "e2e4",
         "c7c5",
@@ -503,6 +527,10 @@
       "sourceId": "aperturas-chesscom",
       "url": "https://www.chess.com/openings/Caro-Kann-Defense-Advance-Variation",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Gana espacio",
+        "detail": "El peón de e5 limita al caballo negro. Tu caballo de f3 sostiene el centro y deja libre una casilla para preparar el enroque."
+      },
       "line": [
         "e2e4",
         "c7c6",
@@ -545,6 +573,10 @@
       "sourceId": "aperturas-chesscom",
       "url": "https://www.chess.com/openings/Evans-Gambit",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Gana tiempo y espacio",
+        "detail": "Entregas un peón, pero obligas al alfil negro a moverse dos veces. Eso te da tiempo para ocupar el centro con tus peones de d4 y e4."
+      },
       "line": [
         "b2b4",
         "c5b4",
@@ -581,6 +613,10 @@
       "sourceId": "legal-chesscom",
       "url": "https://www.chess.com/article/view/qampa-with-coach-heisman-mar-7-2014",
       "license": "CC BY 4.0 (explicaciones)",
+      "goal": {
+        "title": "Da mate sin dama",
+        "detail": "Si las negras aceptan la dama, tus dos caballos y tu alfil cubren las escapatorias del rey y dan jaque mate."
+      },
       "line": [
         "f3e5",
         "g4d1",

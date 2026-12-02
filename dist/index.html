@@ -5,13 +5,19 @@
 <main><section class="hero"><div><span class="club"><span data-icon="leaf"></span> CLUB DE AJEDREZ</span><h1>La academia del bosque</h1><p>Aprende a jugar con Milo, tu maestro de ajedrez.</p></div></section>
 <section id="play-area" class="layout"><article class="panel board-panel"><div class="board-top"><div class="board-title"><span class="title-icon" data-icon="knight"></span><h2 id="board-title" tabindex="-1">Tablero de práctica</h2></div><button id="mode" class="mode" aria-haspopup="dialog">vs. Milo <span>⌄</span></button></div><section id="mate-scene" class="mate-scene hidden" aria-labelledby="mate-phrase">
 <h3 id="mate-phrase"></h3><p id="mate-result" role="status"></p><button type="button" id="close-mate" class="secondary">Ver la posición</button>
-</section><p id="task-strip" class="hidden"></p><p id="challenge-credit" class="hidden"></p><div class="new-game-action"><button id="new" class="primary" type="button"><span data-icon="reset"></span><span id="new-label">Nueva partida</span></button></div><div class="board-body"><div class="board-caption"><span class="opponent"><span class="pawn-dot black"></span><b id="top-player">Milo</b></span><span id="game-status" aria-live="polite">Tu turno</span></div><div class="board-frame"><div id="ranks" aria-hidden="true"></div><div id="board" role="group" aria-label="Tablero de ajedrez"></div><div id="files" aria-hidden="true"></div></div><div class="board-caption bottom"><span class="opponent"><span class="pawn-dot white"></span><b id="bottom-player">Tú</b></span><span id="color-label">Piezas blancas</span></div></div><section id="capture-tray" aria-labelledby="capture-title">
+</section><p id="task-strip" class="hidden"></p><p id="challenge-credit" class="hidden"></p><div class="new-game-action"><button id="new" class="primary" type="button"><span data-icon="reset"></span><span id="new-label">Nueva partida</span></button></div><div class="board-body"><div class="board-caption"><span class="opponent"><span class="pawn-dot black"></span><b id="top-player">Milo</b></span><span id="game-status" aria-live="polite">Tu turno</span></div><div class="board-frame"><div id="ranks" aria-hidden="true"></div><div id="board" role="group" aria-label="Tablero de ajedrez"></div><div id="files" aria-hidden="true"></div>
+<div id="guide-goal-overlay" class="guide-goal-overlay hidden" aria-hidden="true">
+<span id="guide-goal-phase"></span><strong id="guide-goal-banner"></strong>
+</div></div><div class="board-caption bottom"><span class="opponent"><span class="pawn-dot white"></span><b id="bottom-player">Tú</b></span><span id="color-label">Piezas blancas</span></div></div><section id="capture-tray" aria-labelledby="capture-title">
 <h3 id="capture-title">Piezas capturadas</h3>
 <div id="capture-groups"></div>
 </section><section class="hidden" id="replay-tools" aria-label="Repaso de partida"></section><div class="board-options"><label><input id="team-colors" type="checkbox"> Colorear por bando</label><span>Suelta una imagen sobre una pieza para cambiarla.</span></div><div class="board-tools"><a href="#personalizar"><span data-icon="palette"></span>Personalizar piezas</a><button id="undo"><span data-icon="undo"></span>Deshacer</button><button id="flip"><span data-icon="rotate"></span>Girar</button></div></article>
 <aside><section id="move-guide" class="panel move-guide hidden" aria-labelledby="guide-heading">
 <div class="guide-header"><span data-icon="play" aria-hidden="true"></span><h2 id="guide-heading">Jugada por jugada</h2></div>
 <progress id="guide-progress" value="0" max="1" aria-label="Progreso de la demostración"></progress>
+<div class="guide-goal-panel">
+<h3 id="guide-goal-heading"></h3><p id="guide-goal-detail"></p>
+</div>
 <div id="guide-caption" class="guide-caption" aria-live="polite">
 <p id="guide-step" class="guide-step"></p>
 <div class="guide-move"><span id="guide-piece" aria-hidden="true"></span><h3 id="guide-move"></h3></div>

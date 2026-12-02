@@ -32,6 +32,11 @@ CREATE TABLE lesson_steps (
     explanation TEXT NOT NULL CHECK (length(explanation) > 0),
     PRIMARY KEY (lesson_id, ply)
 );
+CREATE TABLE lesson_goals (
+    lesson_id TEXT PRIMARY KEY REFERENCES lessons(id),
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    detail TEXT NOT NULL CHECK (length(trim(detail)) > 0)
+);
 CREATE TABLE readings (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -223,6 +228,17 @@ INSERT INTO lesson_steps VALUES
 ('mate-legal', 3, 'c4f7', 'Da jaque con tu alfil capturando en f7. Tu caballo de e5 protege esa casilla.', 'El alfil da jaque en f7. El rey no puede capturarlo porque el caballo de e5 lo protege.'),
 ('mate-legal', 4, 'e8e7', NULL, 'El rey va a e7. Sus propias piezas ocupan varias casillas cercanas.'),
 ('mate-legal', 5, 'c3d5', 'El caballo de c3 puede dar el último jaque saltando a d5.', 'El caballo de d5 da mate. El otro caballo y el alfil cubren las casillas de escape que quedan.');
+
+INSERT INTO lesson_goals VALUES
+('gambito-dama-aceptado', 'Recupera tu peón', 'Al terminar, recuperas el peón que ofreciste en c4, tu alfil queda activo y tu peón de d4 sigue ocupando el centro.'),
+('gambito-dama-rehusado', 'Presiona el centro', 'El peón negro sigue en d5, pero lo atacas con tu peón y tu caballo. Tu alfil clava al caballo de f6. Si el caballo se mueve, la dama negra queda expuesta.'),
+('apertura-espanola', 'Presiona al defensor', 'Tu alfil ataca al caballo que defiende e5. Ya sacaste el caballo y el alfil del lado del rey y dejaste el camino libre para enrocar.'),
+('morphy-mate-opera', 'Abre paso a la torre', 'En la partida de Morphy, la dama atrae al caballo negro. La columna d queda libre y la torre da mate, protegida por el alfil.'),
+('apertura-italiana', 'Pon a salvo al rey', 'Tu rey queda enrocado detrás de sus peones, la torre entra en juego y el alfil apunta a f7.'),
+('siciliana-abierta', 'Activa tus caballos', 'Tras el intercambio de peones, un caballo ocupa d4 y el otro protege e4. Tus piezas tienen espacio para moverse.'),
+('caro-kann-avance', 'Gana espacio', 'El peón de e5 limita al caballo negro. Tu caballo de f3 sostiene el centro y deja libre una casilla para preparar el enroque.'),
+('gambito-evans', 'Gana tiempo y espacio', 'Entregas un peón, pero obligas al alfil negro a moverse dos veces. Eso te da tiempo para ocupar el centro con tus peones de d4 y e4.'),
+('mate-legal', 'Da mate sin dama', 'Si las negras aceptan la dama, tus dos caballos y tu alfil cubren las escapatorias del rey y dan jaque mate.');
 
 INSERT INTO readings VALUES
 ('peon','El peón',

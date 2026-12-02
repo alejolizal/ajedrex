@@ -1444,3 +1444,59 @@ main:has(.showing-guide:not(.hidden)) .hero,
   .showing-guide .board-body { padding-bottom: 0; }
   .move-guide { gap: .65rem; }
 }
+
+.showing-guide .board-frame { position: relative; }
+.guide-goal-panel {
+  padding: .8rem .95rem;
+  border-left: .25rem solid #f8cd6e;
+  border-radius: .55rem;
+  background: #204940;
+}
+.guide-goal-panel h3 { margin-bottom: .3rem; color: #ffe3a2; }
+.guide-goal-panel p { margin: 0; line-height: 1.4; }
+.guide-goal-overlay {
+  position: absolute;
+  z-index: 5;
+  inset: 16% 5% auto calc(5% + 19px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: .3rem;
+  padding: .65rem .7rem .9rem;
+  border: 1px solid #edc76a;
+  border-radius: .9rem;
+  background: linear-gradient(155deg, #1b4740f5, #102723fb);
+  box-shadow: 0 .4rem 0 #102723, 0 .85rem 1.4rem #0a201b66;
+  color: #ffda87;
+  pointer-events: none;
+}
+.guide-goal-overlay span {
+  color: #fff3d1;
+  font-size: clamp(.64rem, 1.5vw, .8rem);
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.guide-goal-overlay strong {
+  max-width: 100%;
+  font-size: clamp(1.35rem, 4.25vw, 3.35rem);
+  font-weight: 900;
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px #ba782b, 0 2px #ba782b, 0 3px #935320,
+    0 4px #935320, 0 5px #543318, 0 7px 9px #091f1b;
+}
+.guide-goal-result {
+  inset-block-start: auto;
+  inset-block-end: 11%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-goal-overlay {
+    animation: guide-goal-arrive .4s ease-out both;
+  }
+  .guide-goal-result { animation-delay: .68s; }
+  @keyframes guide-goal-arrive {
+    from { opacity: 0; transform: perspective(700px) rotateX(14deg) translateY(.65rem) scale(.95); }
+    to { opacity: 1; transform: none; }
+  }
+}

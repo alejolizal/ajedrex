@@ -278,12 +278,13 @@ function stateText() {
   return 'Turno de ' + side;
 }
 function advice() {
+  if (solved && lesson?.goal) return '<strong>¡Lo conseguiste!</strong>' + esc(lesson.goal.detail);
   if (solved) return '<strong>¡Lo conseguiste!</strong>' + (lesson?.line || lesson?.personal
     ? 'Ganaste una estrella. Puedes repetir el reto o volver a Lecciones.' : doneText);
   if (replay) return replay.practice ? 'Prueba otra idea y vuelve a la partida cuando quieras.' : 'Avanza una jugada a la vez y mira qué cambia en el tablero.';
   if (message) return esc(message);
   if (lesson)
-    return '<strong>' + esc(lesson.task) + '</strong>' + esc(lesson.body);
+    return '<strong>' + esc(lesson.task) + '</strong>' + esc(lesson.goal?.detail || lesson.body);
   if (terminal.includes(game.status()))
     return (
       '<strong>' +
@@ -683,7 +684,7 @@ function startLesson(l, demonstrate = isGuided(l)) {
   render();
   $('board-title').focus({ preventScroll: true });
   $('board-title').scrollIntoView({ block: 'nearest' });
-  if (guide && !reducedMotion.matches) playGuide(1400);
+  if (guide && !reducedMotion.matches) playGuide(2600);
 }
 $('start-lesson').onclick = () => startLesson(featured());
 $('next-challenge').onclick = () => {
@@ -921,8 +922,22 @@ function animateGuidePiece(origin, target) {
 function renderGuide() {
   $('play-area').classList.toggle('showing-guide', Boolean(guide));
   $('move-guide').classList.toggle('hidden', !guide);
-  if (!guide) return;
+  const overlay = $('guide-goal-overlay');
+  if (!guide) {
+    overlay.classList.add('hidden');
+    return;
+  }
   const total = lesson.line.length;
+  const finished = guide.step === total;
+  const goal = lesson.goal;
+  overlay.classList.toggle('hidden', !goal || (guide.step !== 0 && !finished));
+  overlay.classList.toggle('guide-goal-result', finished);
+  if (goal) {
+    $('guide-goal-phase').textContent = finished ? 'Lo que logró la secuencia' : 'Objetivo';
+    $('guide-goal-banner').textContent = goal.title;
+    $('guide-goal-heading').textContent = finished ? 'Resultado · ' + goal.title : 'Qué vas a lograr';
+    $('guide-goal-detail').textContent = goal.detail;
+  }
   $('guide-progress').max = total;
   $('guide-progress').value = guide.step;
   $('guide-step').textContent = guide.step
