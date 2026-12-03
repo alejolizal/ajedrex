@@ -32,6 +32,11 @@ def main():
 
     html = (DIST / "index.html").read_text(encoding="utf-8")
     css = (DIST / "style.css").read_text(encoding="utf-8").replace("./art/hero.webp", assets["./art/hero.webp"])
+    font_dir = DIST / "vendor" / "slackey"
+    font = data_uri((font_dir / "slackey.woff2").read_bytes(), "font/woff2")
+    css = css.replace("./vendor/slackey/slackey.woff2", font)
+    license_text = (font_dir / "LICENSE").read_text(encoding="utf-8")
+    css += f"\n/* Slackey — licencia de la fuente incluida\n{license_text}\n*/"
     html = html.replace('<link rel="stylesheet" href="./style.css">', f"<style>{css}</style>")
     for path in ("./art/fox.webp", "./art/lesson1.webp"):
         html = html.replace(f'src="{path}"', f'src="{assets[path]}"')

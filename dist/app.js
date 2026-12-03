@@ -1,6 +1,9 @@
+import { placementFen, challengeGame, sharedLesson } from './challenges.js';
+import { clockLabel, durations, newClock, timeLeft, validClock } from './clock.js';
 import { fetchDaily, fetchGames, parsePgn } from './chess-com.js';
 import { Game, chooseMove, chooseMiloMove, defaultMiloLevel, miloLevels, nextMiloLevel } from './engine.js';
 import { icon, names, piece } from './sprites.js';
+import { schoolName, schoolSprite } from './escuela.js';
 import { southParkName, southParkSprite } from './south-park.js';
 import { addClips, clipsFor, defeatedPiece, enablePlayback, kennyMateClip, playOutcome, presetEnabled, presets, previewClip, removeClip, stopSounds } from './sounds.js';
 
@@ -34,7 +37,12 @@ const sets = {
   classic: 'Clásicas',
   animals: 'Animales',
   southpark: 'South Park',
+  escuela: 'Escuela de Baldi',
   custom: 'Mis personajes',
+};
+const characterSets = {
+  southpark: { name: southParkName, sprite: southParkSprite },
+  escuela: { name: schoolName, sprite: schoolSprite },
 };
 const welcome =
   'Toca una pieza blanca para descubrir a qué casillas puede ir. Después, toca una de esas casillas para moverla.';
@@ -60,7 +68,9 @@ let replay = null;
 let reviewGames = [];
 const lineReply = () => lesson?.line && lineStep % 2 === 1 && !solved;
 const isGuided = l => Boolean(l?.stepHints);
-const totalLessons = () => catalog.lessons.filter(l => completed.has(l.id)).length;
+const missionCategory = 'Misiones de South Park';
+const playableLessons = () => catalog.lessons.filter(l => l.category !== missionCategory || prefs.set === 'southpark');
+const totalLessons = () => playableLessons().filter(l => completed.has(l.id)).length;
 let uploadTeam = 'w';
 let inspected = 'b1';
 let portraitKey = '';
@@ -137,12 +147,14 @@ function restoreFree() {
     if (!game.play(uci)) break;
     free.moves.push(uci);
   }
+  if (free.mode === 'duo' && validClock(data.clock)) free.clock = data.clock;
   last = free.moves.at(-1) || '';
   selected = '';
   hintSquare = '';
   message = '';
 }
 function setTheme() {
+  document.documentElement.dataset.pieceSet = prefs.set;
   const [, light, dark] = themes[prefs.theme];
   document.documentElement.style.setProperty('--light', light);
   document.documentElement.style.setProperty('--dark', dark);
@@ -155,8 +167,7 @@ function pieceSet(code, set) {
 function sprite(code, set = prefs.set) {
   if (!code) return '';
   const style = pieceSet(code, set);
-  if (style === 'southpark')
-    return southParkSprite(code);
+  if (characterSets[style]) return characterSets[style].sprite(code);
   if (style === 'custom')
     return `<img draggable="false" alt="" src="${esc(images[code])}">`;
   if (style === 'animals')
@@ -212,8 +223,9 @@ function showPortrait(square, pos = game.board()) {
     portraitKey = key;
   }
   $('portrait-side').textContent = code[0] === 'w' ? 'BLANCAS' : 'NEGRAS';
-  $('portrait-name').textContent = style === 'southpark' ? southParkName(code[1]) : names[code[1]];
-  $('portrait-role').textContent = (style === 'southpark' ? names[code[1]] + ' · ' : 'Casilla ') + square;
+  const character = characterSets[style]?.name(code[1]);
+  $('portrait-name').textContent = character || names[code[1]];
+  $('portrait-role').textContent = (character ? names[code[1]] + ' · ' : 'Casilla ') + square;
   $('portrait-sounds').dataset.soundPiece = code;
   $('portrait-upload').dataset.upload = code;
 }
@@ -239,7 +251,7 @@ function board() {
         guide && last && s === last.slice(0, 2) ? 'guide-origin' : '',
         guide && last && s === last.slice(2, 4) ? 'guide-target' : '',
       ].join(' ');
-      const character = code && pieceSet(code, prefs.set) === 'southpark' ? southParkName(code[1]) : '';
+      const character = code && characterSets[pieceSet(code, prefs.set)]?.name(code[1]);
       const label = code ? `${names[code[1]]} (${code[0] === 'w' ? 'blancas' : 'negras'})` : 'vacía';
       const tooltip = character ? ` title="${character} · ${label}"` : '';
       const content = code ? `<span class="board-sprite">${sprite(code)}</span><span class="role-icon" aria-hidden="true">${piece(code)}</span>` : '';
@@ -260,7 +272,41 @@ function board() {
     .map((n) => '<span>' + n + '</span>')
     .join('');
 }
+function activeClock() {
+  return !lesson && !replay && free.mode === 'duo' ? free.clock : null;
+}
+function timeoutSide() {
+  const clock = activeClock();
+  return clock && clock[game.turn()] === 0 ? game.turn() : null;
+}
+function updateClock() {
+  const clock = activeClock();
+  $('game-clock').classList.toggle('hidden', !clock);
+  if (!clock) return;
+  const turn = game.turn();
+  const now = Date.now();
+  for (const side of ['w', 'b']) {
+    const ms = timeLeft(clock, side, turn, now);
+    const output = $('clock-' + side);
+    output.textContent = clockLabel(ms);
+    output.parentElement.classList.toggle('ticking', turn === side && clock.since !== null);
+  }
+  if (clock.since !== null && timeLeft(clock, turn, turn, now) === 0) {
+    clock[turn] = 0;
+    clock.since = null;
+    save('game', free);
+    selected = hintSquare = message = '';
+    render();
+  }
+}
 function stateText() {
+  const flagged = timeoutSide();
+  if (flagged) {
+    const winner = flagged === 'w' ? 'b' : 'w';
+    const hasPiece = game.board().some(code => code?.[0] === winner && code[1] !== 'k');
+    return hasPiece ? 'Tiempo agotado · ganan las ' + (winner === 'w' ? 'blancas' : 'negras')
+      : 'Tablas por tiempo · el rival solo tiene el rey';
+  }
   const status = game.status(),
     side = game.turn() === 'w' ? 'blancas' : 'negras';
   if (guide) return game.status() === 'mate' ? 'Jaque mate' : 'Demostración';
@@ -282,6 +328,7 @@ function advice() {
   if (solved) return '<strong>¡Lo conseguiste!</strong>' + (lesson?.line || lesson?.personal
     ? 'Ganaste una estrella. Puedes repetir el reto o volver a Lecciones.' : doneText);
   if (replay) return replay.practice ? 'Prueba otra idea y vuelve a la partida cuando quieras.' : 'Avanza una jugada a la vez y mira qué cambia en el tablero.';
+  if (timeoutSide()) return esc(stateText()) + '. Puedes empezar otra partida.';
   if (message) return esc(message);
   if (lesson)
     return '<strong>' + esc(lesson.task) + '</strong>' + esc(lesson.goal?.detail || lesson.body);
@@ -307,11 +354,12 @@ function lessonArt(l) {
 }
 function featured() {
   return (
-    catalog.lessons.find((l) => !completed.has(l.id) && l !== lesson) ||
-    catalog.lessons[0]
+    playableLessons().find((l) => !completed.has(l.id) && l !== lesson) ||
+    playableLessons()[0]
   );
 }
 function render() {
+  updateClock();
   board();
   renderCaptures();
   if (game.status() !== 'mate') hideMate();
@@ -354,14 +402,15 @@ function render() {
   $('color-label').textContent = flipped ? 'Piezas negras' : 'Piezas blancas';
   $('game-status').textContent = stateText();
   $('message').innerHTML = advice();
-  $('undo').disabled = !!lesson || (replay ? !replay.practice || !replay.movesMade.length : !free.moves.length);
+  $('review-capture').classList.toggle('hidden', !canReviewCapture());
+  $('undo').disabled = !!timeoutSide() || !!lesson || (replay ? !replay.practice || !replay.movesMade.length : !free.moves.length);
   $('new').parentElement.classList.toggle('hidden', Boolean(replay || guide));
   $('hint').classList.toggle('hidden', solved || (replay && !replay.practice));
   $('next-challenge').classList.toggle('hidden', !solved || Boolean(lesson?.date || lesson?.personal));
   $('next-challenge').textContent = isGuided(lesson) ? 'Otra práctica' : 'Siguiente lección';
   $('new-label').textContent = isGuided(lesson) ? 'Repetir práctica' : lesson ? 'Repetir reto' : 'Nueva partida';
   $('hint').disabled =
-    terminal.includes(game.status()) ||
+    timeoutSide() || terminal.includes(game.status()) ||
     lineReply() || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b');
   $('star-count').textContent = completed.size;
   const next = featured();
@@ -415,10 +464,20 @@ function awardStar(id) {
   save('stars', [...completed]);
 }
 function commit(move) {
+  updateClock();
+  if (timeoutSide()) return;
+  const clock = activeClock();
+  const movedAt = Date.now();
+  const side = game.turn();
+  if (clock && timeLeft(clock, side, side, movedAt) === 0) return updateClock();
   const before = game.board();
   const from = move.slice(0, 2), to = move.slice(2, 4);
   const mover = before[squares.indexOf(from)];
   if (!game.play(move)) return;
+  if (clock) {
+    clock[side] = timeLeft(clock, side, side, movedAt);
+    clock.since = terminal.includes(game.status()) ? null : movedAt;
+  }
   if (from === inspected || selected === from) inspected = to;
   const defeated = defeatedPiece(move, mover, before[squares.indexOf(to)], game.status());
   const isKennyMate = game.status() === 'mate' && pieceSet(defeated, prefs.set) === 'southpark';
@@ -474,7 +533,7 @@ function attempt(move) {
 }
 function selectSquare(s) {
   if (
-    guide || solved || lineReply() || (replay && !replay.practice) ||
+    timeoutSide() || guide || solved || lineReply() || (replay && !replay.practice) ||
     terminal.includes(game.status()) ||
     (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')
   )
@@ -616,7 +675,31 @@ $('flip').onclick = () => {
   flipped = !flipped;
   render();
 };
+function canReviewCapture() {
+  return !lesson && !replay && free.mode === 'solo' && free.moves.length >= 2 &&
+    game.turn() === 'w' && Boolean(game.lastCapture());
+}
+$('review-capture').onclick = () => {
+  if (!canReviewCapture()) return;
+  const capture = game.lastCapture();
+  const move = free.moves.at(-1);
+  const target = move.slice(2, 4);
+  const attacker = game.board()[squares.indexOf(target)];
+  const canRecapture = game.moves().some(m => m.slice(2, 4) === target);
+  modal('¿Por qué fue un error?', `<p>Tras tu jugada ${free.moves.at(-2)}, Milo movió su ${names[attacker[1]].toLowerCase()} de ${move.slice(0, 2)} a ${target} y capturó tu ${names[capture.code[1]].toLowerCase()} en ${capture.square}.</p>
+    <p>${canRecapture ? 'Puedes recapturar en ' + target + '. Compara ese intercambio con proteger tu pieza.' : 'Después de la captura, ninguna de tus piezas tiene una recaptura legal en ' + target + '.'}</p>
+    <button class="primary" data-retry-capture>Volver y probar otra jugada</button>`);
+};
 $('undo').onclick = () => {
+  updateClock();
+  if (timeoutSide()) return;
+  const clock = activeClock();
+  if (clock) {
+    const side = game.turn();
+    const now = Date.now();
+    clock[side] = timeLeft(clock, side, side, now);
+    clock.since = now;
+  }
   stopSounds();
   clearTimeout(timer);
   if (replay?.practice) {
@@ -640,7 +723,7 @@ $('undo').onclick = () => {
   save('game', free);
   render();
 };
-function startFree(mode) {
+function startFree(mode, minutes = free.clock?.minutes) {
   if (free.mode === 'solo' && difficulty.selected === 'adaptativo' && game.status() === 'mate') {
     difficulty.adaptive = nextMiloLevel(difficulty.adaptive, game.status(), game.turn());
     save('difficulty', difficulty);
@@ -658,6 +741,7 @@ function startFree(mode) {
   flipped = false;
   game = new Game();
   free = { mode, moves: [] };
+  if (mode === 'duo') free.clock = newClock(minutes);
   save('game', free);
   render();
 }
@@ -679,7 +763,7 @@ function startLesson(l, demonstrate = isGuided(l)) {
   message = '';
   flipped = Boolean((l.line || l.personal) && game.turn() === 'b');
   solved = false;
-  location.hash = 'jugar';
+  location.hash = l.shareHash || 'jugar';
   route();
   render();
   $('board-title').focus({ preventScroll: true });
@@ -689,7 +773,8 @@ function startLesson(l, demonstrate = isGuided(l)) {
 $('start-lesson').onclick = () => startLesson(featured());
 $('next-challenge').onclick = () => {
   const guided = isGuided(lesson);
-  const next = catalog.lessons.find(l => isGuided(l) === guided && !completed.has(l.id));
+  const next = playableLessons().find(l => isGuided(l) === guided && !completed.has(l.id) &&
+    (lesson?.category !== missionCategory || l.category === missionCategory));
   if (next) startLesson(next);
   else location.hash = 'lecciones';
 };
@@ -715,8 +800,11 @@ $('mode').onclick = () => {
           <strong>${level.name}</strong><small>${level.description}</small>
         </button>`).join('')}
       </div>
-      ${free.mode === 'solo' ? '<button class="secondary" data-mode="duo">Dos personas en este dispositivo</button>' :
-        '<p>Elegir un nivel inicia una partida con Milo.</p>'}
+      <h3>Dos personas en este dispositivo</h3>
+      <label>Tiempo por jugador <select id="clock-duration"><option value="0">Sin reloj</option>
+        ${durations.map(n => `<option value="${n}" ${free.clock?.minutes === n ? 'selected' : ''}>${n} minutos</option>`).join('')}
+      </select></label>
+      <button class="secondary" data-mode="duo">Iniciar partida de dos</button>
     </div>`,
   );
 };
@@ -743,13 +831,24 @@ $('new').onclick = () => {
 $('progress').onclick = () => {
   modal(
     'Tus estrellas',
-    `<p>Tienes <b>${completed.size} estrellas</b>. Has completado <b>${totalLessons()} de ${catalog.lessons.length}</b> retos. Cada lección o reto resuelto suma una estrella a tu colección.</p><div class="meter"><i style="width:${(100 * totalLessons()) / (catalog.lessons.length || 1)}%"></i></div><button class="primary" data-library>Ver mis lecciones</button>`,
+    `<p>Tienes <b>${completed.size} estrellas</b>. Has completado <b>${totalLessons()} de ${playableLessons().length}</b> retos. Cada lección o reto resuelto suma una estrella a tu colección.</p><div class="meter"><i style="width:${(100 * totalLessons()) / (playableLessons().length || 1)}%"></i></div><button class="primary" data-library>Ver mis lecciones</button>`,
   );
 };
 $('dialog-body').onclick = (e) => {
   const btn = e.target.closest('button');
-  if (!btn || e.target.closest('#exercise-form')) return;
+  if (!btn || e.target.closest('#exercise-form, #challenge-form, #share-result')) return;
+  const minutes = Number($('clock-duration')?.value);
   dialog.close();
+  if (btn.hasAttribute('data-retry-capture') && canReviewCapture()) {
+    const { square, code } = game.lastCapture();
+    const previous = free.moves.at(-2);
+    $('undo').click();
+    inspected = hintSquare = previous.slice(2, 4) === square ? previous.slice(0, 2) : square;
+    message = 'Mira tu ' + names[game.board()[squares.indexOf(inspected)]?.[1] || code[1]].toLowerCase() +
+      ' en ' + inspected + '. Prueba otra jugada antes de la captura de Milo.';
+    render();
+    return;
+  }
   if (btn.dataset.difficulty) {
     difficulty.selected = btn.dataset.difficulty;
     save('difficulty', difficulty);
@@ -762,8 +861,7 @@ $('dialog-body').onclick = (e) => {
     return;
   }
   if (btn.dataset.promotion) attempt(btn.dataset.promotion);
-  if (btn.dataset.mode && btn.dataset.mode !== free.mode)
-    startFree(btn.dataset.mode);
+  if (btn.dataset.mode) startFree(btn.dataset.mode, minutes);
   if (btn.hasAttribute('data-new')) startFree(free.mode);
   if (btn.hasAttribute('data-library')) location.hash = 'lecciones';
 };
@@ -1207,10 +1305,93 @@ function lessonCard(l) {
     <small>${completed.has(l.id) ? '★ Completado' : isGuided(l) ? 'Ver demostración' : 'Practicar en el tablero'}</small></span>
   </button>`;
 }
+function openChallengeEditor() {
+  let position = new Game().board();
+  modal('Crear un desafío', `<form id="challenge-form" class="challenge-form">
+    <label>Pieza para colocar <select name="brush"><option value="">Borrar pieza</option>
+      ${['w','b'].map(side => Object.entries(names).map(([role, name]) =>
+        `<option value="${side + role}">${name} · ${side === 'w' ? 'blancas' : 'negras'}</option>`).join('')).join('')}
+    </select></label>
+    <div id="position-editor" aria-label="Colocar piezas"></div>
+    <div class="replay-actions"><button type="button" class="secondary" data-clear>Vaciar tablero</button>
+    <button type="button" class="secondary" data-reset>Posición inicial</button></div>
+    <label>Juegan <select name="turn"><option value="w">Blancas</option><option value="b">Negras</option></select></label>
+    <small>Elige una pieza y toca una casilla. La posición comienza sin derechos de enroque ni captura al paso.</small>
+    <label>Consigna<input required maxlength="80" name="title" placeholder="Encuentra el doble ataque"></label>
+    <label>Pista<input maxlength="180" name="hint"></label>
+    <label>Solución<select name="solution" required></select></label>
+    <p role="status" id="position-status"></p><button class="primary">Generar enlace</button>
+  </form>`);
+  const form = $('challenge-form');
+  const fields = form.elements;
+  function updatePosition() {
+    $('position-editor').innerHTML = position.map((code, i) => {
+      const label = code ? names[code[1]] + (code[0] === 'w' ? ' blanco' : ' negro') : 'vacía';
+      return `<button type="button" data-square-index="${i}" class="editor-square" aria-label="${squares[i]}, ${label}">${code ? piece(code) : ''}<small>${squares[i]}</small></button>`;
+    }).join('');
+    fields.solution.replaceChildren();
+    try {
+      const preview = challengeGame(placementFen(position, fields.turn.value));
+      for (const move of preview.moves()) fields.solution.add(new Option(preview.notation(move) + ' · ' + move, move));
+      $('position-status').textContent = '';
+    } catch (error) {
+      $('position-status').textContent = error.message;
+    }
+    form.querySelector('button.primary').disabled = !fields.solution.length;
+  }
+  form.onclick = e => {
+    e.stopPropagation();
+    const button = e.target.closest('button');
+    if (button?.hasAttribute('data-square-index')) position[Number(button.dataset.squareIndex)] = fields.brush.value || null;
+    else if (button?.hasAttribute('data-clear')) position.fill(null);
+    else if (button?.hasAttribute('data-reset')) position = new Game().board();
+    else return;
+    updatePosition();
+    if (button.hasAttribute('data-square-index')) $('position-editor').children[Number(button.dataset.squareIndex)].focus();
+  };
+  fields.turn.onchange = updatePosition;
+  form.onsubmit = event => {
+    event.preventDefault();
+    const hash = '#reto=' + encodeURIComponent(JSON.stringify([placementFen(position, fields.turn.value),
+      fields.solution.value, fields.title.value.trim(), fields.hint.value.trim()]));
+    try { sharedLesson(hash); } catch (error) { $('position-status').textContent = error.message; return; }
+    const url = new URL(location.protocol === 'file:' ? 'https://alejolizal.github.io/ajedrex/' : location.href);
+    url.hash = hash;
+    modal('Compartir desafío', `<div id="share-result" class="dialog-stack">
+      <label>Enlace para jugar<input id="share-link" readonly></label>
+      <button class="primary" id="copy-link">Copiar enlace</button><a id="try-link" href="${esc(hash)}">Probar el desafío</a></div>`);
+    $('share-link').value = url.href;
+    $('copy-link').onclick = async () => {
+      try { await navigator.clipboard.writeText(url.href); toast('Enlace copiado.'); }
+      catch { $('share-link').select(); toast('Copia el enlace seleccionado.'); }
+    };
+    $('try-link').onclick = () => dialog.close();
+  };
+  updatePosition();
+}
+
+function learningMap() {
+  const groups = new Map();
+  for (const l of playableLessons()) {
+    const topic = l.id === 'enroque' ? 'Enroque' : l.category;
+    if (!groups.has(topic)) groups.set(topic, []);
+    groups.get(topic).push(l);
+  }
+  return `<section class="page-card"><h3>Mapa de aprendizaje</h3><div class="learning-map">${[...groups].map(([topic, lessons]) => {
+    const done = lessons.filter(l => completed.has(l.id)).length;
+    const next = lessons.find(l => !completed.has(l.id));
+    return `<div><strong>${esc(topic)}</strong><span>${done} de ${lessons.length}</span>
+      <progress value="${done}" max="${lessons.length}" aria-label="${esc(topic)}"></progress>
+      <button class="secondary" data-lesson="${(next || lessons[0]).id}">${next ? 'Continuar' : 'Repasar'} · ${esc((next || lessons[0]).title)}</button></div>`;
+  }).join('')}</div></section>`;
+}
+
 function library() {
   const guided = catalog.lessons.filter(isGuided);
   $('library').innerHTML =
-    `<div class="page-head"><div><h2>Las lecciones de Milo</h2><p class="page-intro">Elige un reto y resuélvelo en el tablero.</p></div><span>${totalLessons()} de ${catalog.lessons.length} completados</span></div>
+    `<div class="page-head"><div><h2>Las lecciones de Milo</h2><p class="page-intro">Elige un reto y resuélvelo en el tablero.</p></div><span>${totalLessons()} de ${playableLessons().length} completados</span></div>
+ <section class="page-card"><h3>Desafíos compartidos</h3><button class="primary" data-create-challenge>Crear un desafío</button></section>
+ ${learningMap()}
  ${guided.length ? `<section aria-labelledby="legendary-title">
    <h3 id="legendary-title">Jugadas legendarias</h3>
    <div class="lesson-grid">${guided.map(lessonCard).join('')}</div>
@@ -1233,13 +1414,14 @@ function library() {
  </section>
  ${exercises.length ? `<section><h3>Mis ejercicios</h3><div class="read-list">${exercises.map(exercise => `
    <button data-exercise="${esc(exercise.id)}">${completed.has(exercise.id) ? '★ ' : ''}${esc(exercise.title)} · ${esc(exercise.sourceTitle)}</button>`).join('')}</div></section>` : ''}
- <div class="lesson-grid">${catalog.lessons.filter(l => !isGuided(l)).map(lessonCard).join('')}</div>
+ <div class="lesson-grid">${playableLessons().filter(l => !isGuided(l)).map(lessonCard).join('')}</div>
  <section><h2>Biblioteca de ajedrez</h2><div class="read-list">${catalog.readings.map((r, i) => `<button data-reading="${i}">${icon('book', 17)} &nbsp;${esc(r.title)}</button>`).join('')}</div></section>
  <section class="page-card sources"><details><summary>Fuentes, licencias y base de datos</summary>${catalog.sources.map((s) => `<p>${s.id === 'academia' ? '<b>Ajedrex</b>' : `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`} · ${esc(s.note)}</p>`).join('')}<p><a download="catalog.sqlite3" href="${asset('./data/catalog.sqlite3')}">Descargar catálogo SQLite</a></p></details></section>`;
 }
 $('library').onclick = (e) => {
   const el = e.target.closest('button');
   if (!el) return;
+  if (el.hasAttribute('data-create-challenge')) return openChallengeEditor();
   if (el.hasAttribute('data-daily')) return openDaily(el);
   if (el.dataset.exercise) return startLesson(exercises.find(exercise => exercise.id === el.dataset.exercise));
   if (el.hasAttribute('data-game')) {
@@ -1248,7 +1430,7 @@ $('library').onclick = (e) => {
     return;
   }
   if (el.dataset.lesson) {
-    startLesson(catalog.lessons.find((l) => l.id === el.dataset.lesson));
+    startLesson(playableLessons().find((l) => l.id === el.dataset.lesson));
     return;
   }
   const r = catalog.readings[Number(el.dataset.reading)];
@@ -1259,6 +1441,7 @@ $('library').onclick = (e) => {
     );
 };
 function workshop() {
+  const cast = characterSets[prefs.set];
   $('workshop').innerHTML =
     `<h2>Taller de tableros</h2><p class="page-intro">Elige los colores y las piezas con las que quieres jugar.</p>
  <div class="themes">${Object.entries(themes)
@@ -1276,7 +1459,8 @@ function workshop() {
    )
    .join(
      '',
-   )}</div>${prefs.set === 'southpark' ? `<ul class="character-guide" aria-label="Personajes y piezas">${Object.entries(names).map(([role, name]) => `<li>${southParkSprite('w' + role)}<span><b>${southParkName(role)}</b><small>${name} · ${short[role]}</small></span></li>`).join('')}</ul><a href="#jugar">Jugar con South Park</a> <button type="button" class="secondary" data-sound-piece="kenny">Sonido del mate de Kenny</button>` : '<p>Con «Mis personajes» puedes usar una imagen distinta por pieza y color. Las imágenes y tus estrellas quedan guardadas en este navegador.</p>'}</section>
+   )}</div>${cast ? `<ul class="character-guide" aria-label="Personajes y piezas">${Object.entries(names).map(([role, name]) => `<li>${cast.sprite('w' + role)}<span><b>${cast.name(role)}</b><small>${name} · ${short[role]}</small></span></li>`).join('')}</ul><a href="#jugar">Jugar con ${sets[prefs.set]}</a> ${prefs.set === 'southpark' ? '<button type="button" class="secondary" data-sound-piece="kenny">Sonido del mate de Kenny</button>' : ''}` : '<p>Con «Mis personajes» puedes usar una imagen distinta por pieza y color. Las imágenes y tus estrellas quedan guardadas en este navegador.</p>'}</section>
+ ${prefs.set === 'southpark' ? `<section class="page-card"><h3>Misiones de South Park</h3><div class="lesson-grid">${catalog.lessons.filter(l => l.category === missionCategory).map(lessonCard).join('')}</div></section>` : ''}
  <section class="page-card"><h3 id="image-editor" tabindex="-1">Usar mis imágenes</h3>
  <p>Suelta una imagen en la pieza que quieras cambiar o tócala para elegir un archivo (hasta 12 MB).</p>
  <div class="sets">${['w', 'b'].map((t) => `<button class="set ${uploadTeam === t ? 'selected' : ''}" aria-pressed="${uploadTeam === t}" data-team="${t}">${t === 'w' ? 'Piezas blancas' : 'Piezas negras'}</button>`).join('')}</div>
@@ -1293,6 +1477,7 @@ function workshop() {
 $('workshop').onclick = (e) => {
   const el = e.target.closest('button');
   if (!el) return;
+  if (el.dataset.lesson) return startLesson(playableLessons().find(l => l.id === el.dataset.lesson));
   if (el.dataset.soundPiece) return openSoundEditor(el.dataset.soundPiece);
   if (el.dataset.theme) prefs.theme = el.dataset.theme;
   if (el.dataset.set) {
@@ -1345,6 +1530,7 @@ async function assignImage(code, file) {
       if (prefs.set !== 'custom') prefs.customBase = prefs.set;
       prefs.set = 'custom';
       const savedStyle = save('style', prefs);
+      setTheme();
       workshop();
       render();
       if (savedStyle) toast('Imagen guardada. Ya puedes jugar con tu pieza.');
@@ -1396,6 +1582,11 @@ for (const area of [$('board'), $('workshop')]) {
   };
 }
 function route() {
+  if (location.hash.startsWith('#reto=') && lesson?.shareHash !== location.hash) {
+    try { startLesson(sharedLesson(location.hash), false); }
+    catch { location.hash = 'lecciones'; toast('El enlace de desafío es inválido. Pide un enlace nuevo.'); }
+    return;
+  }
   const tab = location.hash.slice(1),
     page = tab === 'personalizar' ? 'taller' : ['lecciones', 'taller'].includes(tab) ? tab : 'jugar';
   document.querySelectorAll('[data-tab]').forEach((a) => {
@@ -1422,6 +1613,7 @@ render();
 route();
 scheduleBot();
 addEventListener('hashchange', route);
+setInterval(() => { if (activeClock()?.since != null) updateClock(); }, 200);
 try {
   const r = await fetch(asset('./data/catalog.json'));
   if (!r.ok) throw Error();

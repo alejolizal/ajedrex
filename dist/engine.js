@@ -44,6 +44,7 @@ export class Game {
     return this.#rules.board().flat().map(piece => piece && piece.color + piece.type);
   }
 
+  inCheck() { return this.#rules.in_check(); }
   turn() { return this.#rules.turn(); }
   status() { return this.#state; }
 

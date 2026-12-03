@@ -641,6 +641,66 @@
       "solutions": [
         "f3e5"
       ]
+    },
+    {
+      "id": "clavada",
+      "title": "Clava el caballo",
+      "body": "Una pieza clavada al rey pierde libertad de movimiento.",
+      "task": "Alinea tu alfil con el caballo de c6 y el rey de e8.",
+      "fen": "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1",
+      "hint": "Desde f1, busca la diagonal que llega a b5.",
+      "category": "Clavadas",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "f1b5"
+      ]
+    },
+    {
+      "id": "final-oposicion",
+      "title": "La oposición",
+      "body": "Con los reyes frente a frente y una casilla entre ellos, le toca ceder terreno a quien mueve.",
+      "task": "Avanza tu rey para tomar la oposición frente al rey de e6.",
+      "fen": "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",
+      "hint": "Ocupa e4 y deja e5 entre los dos reyes.",
+      "category": "Finales",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "e3e4"
+      ]
+    },
+    {
+      "id": "mision-kenny",
+      "title": "Salva a Kenny del mate",
+      "body": "La torre negra da jaque en la primera fila. Kenny está encerrado detrás de sus peones.",
+      "task": "Encuentra la pieza que puede capturar la torre y salvar a Kenny.",
+      "fen": "5k2/8/5B2/8/8/8/6PP/r6K w - - 0 1",
+      "hint": "Sigue la diagonal desde f6 hasta la torre.",
+      "category": "Misiones de South Park",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "f6a1"
+      ]
+    },
+    {
+      "id": "mision-cartman",
+      "title": "El doble ataque de Cartman",
+      "body": "Un peón puede amenazar dos piezas a la vez desde una misma casilla.",
+      "task": "Mueve a Cartman para atacar al caballo y a la torre.",
+      "fen": "7k/8/2n1r3/8/3P4/8/8/K7 w - - 0 1",
+      "hint": "Al avanzar desde d4, el peón vigilará c6 y e6.",
+      "category": "Misiones de South Park",
+      "sourceId": "academia",
+      "url": null,
+      "license": "CC BY 4.0",
+      "solutions": [
+        "d4d5"
+      ]
     }
   ],
   "readings": [

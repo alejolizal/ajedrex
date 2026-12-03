@@ -288,3 +288,21 @@ Prueba esta posición en un tablero. El rey negro está en h8. El rey blanco est
 
 Comprueba tus respuestas. La dama blanca empieza en d1, una casilla clara. Para enrocar habría que despejar el camino y asegurarse de que el rey sigue a salvo. Tras 1.e4 e5 comienza un juego abierto. En el reto, la torre sube hasta a8. La jugada se escribe Ta8#, con el signo de mate.',
  'https://es.wikibooks.org/w/index.php?oldid=169300', 'wikilibros', 'Colaboradores de Wikilibros · adaptación infantil de Ajedrex', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/');
+
+INSERT INTO lessons VALUES
+('clavada', 'Clava el caballo', 'Clavadas',
+ 'Una pieza clavada al rey pierde libertad de movimiento.', 'Alinea tu alfil con el caballo de c6 y el rey de e8.',
+ '4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1', 'Desde f1, busca la diagonal que llega a b5.', 'academia', NULL, 'CC BY 4.0'),
+('final-oposicion', 'La oposición', 'Finales',
+ 'Con los reyes frente a frente y una casilla entre ellos, le toca ceder terreno a quien mueve.',
+ 'Avanza tu rey para tomar la oposición frente al rey de e6.', '8/8/4k3/8/8/4K3/4P3/8 w - - 0 1',
+ 'Ocupa e4 y deja e5 entre los dos reyes.', 'academia', NULL, 'CC BY 4.0'),
+('mision-kenny', 'Salva a Kenny del mate', 'Misiones de South Park',
+ 'La torre negra da jaque en la primera fila. Kenny está encerrado detrás de sus peones.',
+ 'Encuentra la pieza que puede capturar la torre y salvar a Kenny.', '5k2/8/5B2/8/8/8/6PP/r6K w - - 0 1',
+ 'Sigue la diagonal desde f6 hasta la torre.', 'academia', NULL, 'CC BY 4.0'),
+('mision-cartman', 'El doble ataque de Cartman', 'Misiones de South Park',
+ 'Un peón puede amenazar dos piezas a la vez desde una misma casilla.',
+ 'Mueve a Cartman para atacar al caballo y a la torre.', '7k/8/2n1r3/8/3P4/8/8/K7 w - - 0 1',
+ 'Al avanzar desde d4, el peón vigilará c6 y e6.', 'academia', NULL, 'CC BY 4.0');
+INSERT INTO solutions VALUES ('clavada','f1b5'), ('final-oposicion','e3e4'), ('mision-kenny','f6a1'), ('mision-cartman','d4d5');

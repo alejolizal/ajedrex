@@ -18,6 +18,12 @@ La academia incluye cuatro efectos de **Music Jingles**, de Kenney, bajo CC0 1.0
 
 En el tema South Park, Kenny es el rey de ambos bandos y Cartman es el peón. Al dar mate a Kenny, aparece la escena **¡MATARON A KENNY!** con salpicaduras de cómic. El clip incluido de Myinstants funciona en ambos bandos, incluso sin conexión. En **Taller → South Park → Sonido del mate de Kenny**, puedes escucharlo y cargar otros clips para reemplazarlo. Si falla el audio, Ajedrex intenta usar la voz en español del navegador. Puedes silenciarla desde **Sonidos**. Si usas una imagen propia para el rey, escribe su frase en **Taller → Rey → Sonidos** para ese bando.
 
+Después de una captura de Milo, **¿Por qué fue un error?** muestra qué pieza cayó y si hay una recaptura legal. Puedes volver a la posición anterior a tu última jugada para intentar otra defensa. Para jugar entre dos personas, abre el selector de modo sobre el tablero y elige una partida sin reloj o de 3, 5 o 10 minutos por bando. El tiempo corre también mientras cambias de pestaña.
+
+En **Lecciones → Mapa de aprendizaje** puedes consultar tus estrellas por tema y abrir el siguiente reto pendiente. Al elegir las piezas de South Park aparecen dos misiones en el Taller: salvar a Kenny y preparar el doble ataque de Cartman.
+
+Desde **Lecciones → Crear un desafío**, coloca las piezas, elige el turno, escribe la consigna y selecciona una jugada legal como solución. Puedes añadir una pista. El enlace contiene el ejercicio y permite resolverlo desde otro dispositivo con acceso a la web de Ajedrex.
+
 ## Jugadas legendarias
 
 En **Lecciones → Jugadas legendarias** puedes practicar el gambito de dama aceptado y el rehusado, las aperturas española e italiana, la siciliana abierta, la Caro-Kann del avance, el gambito Evans, el mate de Légal y el final de la partida de la Ópera. Cada línea se abre como una demostración animada. El objetivo aparece en letras 3D sobre el tablero y el panel describe la ventaja o posición que se espera al finalizar. La flecha conecta las casillas y el panel explica qué logra cada movimiento. Puedes pausar, retroceder o avanzar. Con **Practicar yo**, juegas con blancas, el tablero reproduce las respuestas de las negras y **Dame una pista** te ayuda con la jugada actual. El botón centrado encima del tablero abre una **Nueva partida** o permite **Repetir práctica** si estás practicando una línea.
