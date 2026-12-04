@@ -482,7 +482,7 @@ function commit(move) {
   const defeated = defeatedPiece(move, mover, before[squares.indexOf(to)], game.status());
   const isKennyMate = game.status() === 'mate' && pieceSet(defeated, prefs.set) === 'southpark';
   const phrase = game.status() === 'mate' ? matePhrase(defeated) : '';
-  if (defeated && !prefs.muted) {
+  if (!prefs.muted) {
     playOutcome(mover, defeated, soundChoicesFor, asset, phrase, isKennyMate).catch(() => toast('No se pudo reproducir el sonido.'));
   }
   selected = '';

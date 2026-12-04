@@ -56,7 +56,7 @@ test('el mate de Kenny usa el MP3 incluido y recupera la voz si el audio falla',
   };
   globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
   globalThis.speechSynthesis = {
-    speak(voice) { spoke.push(voice.text); voice.onend(); },
+    speak(voice) { assert.equal(voice.volume, 0.2); spoke.push(voice.text); voice.onend(); },
     cancel() {},
   };
   globalThis.window = {
@@ -66,8 +66,11 @@ test('el mate de Kenny usa el MP3 incluido y recupera la voz si el audio falla',
         assert.deepEqual(Buffer.from(bytes), mp3);
         return {};
       }
+      createGain() {
+        return { gain: { value: 1 }, connect() { assert.equal(this.gain.value, 0.2); } };
+      }
       createBufferSource() {
-        return { connect() {}, disconnect() {}, start() { played++; this.onended(); } };
+        return { connect(output) { assert.equal(output.gain.value, 0.2); }, disconnect() {}, start() { played++; this.onended(); } };
       }
     },
     speechSynthesis, SpeechSynthesisUtterance,

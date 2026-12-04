@@ -461,6 +461,7 @@ main {
   gap: 8px;
 }
 .character-guide svg {
+  flex-shrink: 0;
   width: 48px;
   height: 48px;
 }

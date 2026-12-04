@@ -44,9 +44,16 @@ export async function clipsFor(code) {
   return result(db.transaction('clips').objectStore('clips').index('piece').getAll(code));
 }
 export const kennyMateClip = 'kenny-mate';
-let context, playing, generation = 0;
+const playbackLevel = 0.2;
+const moveClip = 'toc';
+let context, output, tapBuffer, playing, generation = 0;
 function audioContext() {
-  if (!context) context = new (window.AudioContext || window.webkitAudioContext)();
+  if (!context) {
+    context = new (window.AudioContext || window.webkitAudioContext)();
+    output = context.createGain();
+    output.gain.value = playbackLevel;
+    output.connect(context.destination);
+  }
   return context;
 }
 export async function enablePlayback() {
@@ -75,11 +82,10 @@ export function stopSounds() {
   if (speaking) finishSpeech();
   if (playing) { playing.stop(); playing = undefined; }
 }
-async function playClip(id, token, asset) {
-  const ctx = audioContext();
-  if (ctx.state !== 'running' || token !== generation) return;
+async function loadBuffer(id, ctx, asset) {
+  if (id === moveClip && tapBuffer) return tapBuffer;
   let bytes;
-  if (id === kennyMateClip || presets.some(clip => clip.id === id)) {
+  if (id === moveClip || id === kennyMateClip || presets.some(clip => clip.id === id)) {
     const file = id === kennyMateClip ? 'kenny.mp3' : id + '.wav';
     const response = await fetch(asset('./audio/' + file));
     if (!response.ok) throw new Error('No se pudo cargar el sonido incluido.');
@@ -90,12 +96,19 @@ async function playClip(id, token, asset) {
     if (!blob) return;
     bytes = await blob.arrayBuffer();
   }
-  if (token !== generation) return;
   const buffer = await ctx.decodeAudioData(bytes);
-  if (token !== generation) return;
+  if (id === moveClip) tapBuffer = buffer;
+  return buffer;
+}
+
+async function playClip(id, token, asset) {
+  const ctx = audioContext();
+  if (ctx.state !== 'running' || token !== generation) return;
+  const buffer = await loadBuffer(id, ctx, asset);
+  if (!buffer || token !== generation) return;
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  source.connect(ctx.destination);
+  source.connect(output);
   playing = source;
   await new Promise(resolve => {
     source.onended = () => {
@@ -131,6 +144,7 @@ function speak(text) {
   return new Promise(resolve => {
     const voice = new SpeechSynthesisUtterance(text);
     voice.lang = 'es-CL';
+    voice.volume = playbackLevel;
     speaking = voice;
     const timeout = setTimeout(() => finishSpeech(), 4000);
     finishSpeech = () => {
@@ -149,6 +163,7 @@ function speak(text) {
 export async function playOutcome(winner, loser, choicesFor, asset, phrase, isKennyMate = false) {
   stopSounds();
   const token = generation;
+  if (!loser) return playClip(moveClip, token, asset);
   if (isKennyMate) {
     const clip = randomClip(await choicesFor('kenny'), 'mate');
     if (token !== generation) return;
