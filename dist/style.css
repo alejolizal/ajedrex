@@ -1007,8 +1007,21 @@ dialog::backdrop {
     grid-column: 2;
   }
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 13px;
+  }
+  main:has(#play-area:not(.hidden)) {
+    padding-top: 0;
+  }
+  main:has(#play-area:not(.hidden)) .hero {
+    display: none;
+  }
+  #play-area {
+    margin-top: 6px;
+  }
+  .board-panel {
+    margin-inline: -12px;
+    border-inline: 0;
   }
   main {
     padding-top: 12px;
@@ -1053,14 +1066,25 @@ dialog::backdrop {
     border-radius: 15px;
   }
   .board-body {
-    padding: 10px 12px 5px 6px;
+    padding: 8px 2px 5px;
   }
   .board-frame {
-    grid-template-columns: 16px 1fr;
+    grid-template-columns: 12px minmax(0, 1fr);
+  }
+  .board-frame #board {
+    border-width: 1px;
+    border-radius: 4px;
+  }
+  #ranks {
+    padding-right: 1px;
   }
   .board-caption,
   .board-caption.bottom {
-    margin-left: 18px;
+    margin-inline: 14px 8px;
+  }
+  .square .board-sprite > :is(.piece, img) {
+    width: 92%;
+    height: 94%;
   }
   .lesson-grid,
   .read-list {
@@ -1076,7 +1100,7 @@ dialog::backdrop {
     grid-template-columns: repeat(3, 1fr);
   }
   .square .animal {
-    font-size: clamp(21px, 6.5vw, 43px);
+    font-size: clamp(25px, 9vw, 60px);
   }
   .page h2 {
     font-size: 1.45rem;
@@ -1195,7 +1219,7 @@ input[type=checkbox] { accent-color: var(--forest); width: 18px; height: 18px; }
 }
 @media (max-width: 700px) {
   .layout aside { display: contents; }
-  .portrait-card { order: -1; padding: 8px 14px; }
+  .portrait-card { padding: 8px 14px; }
   .portrait-stage { flex-basis: 80px; border-radius: 12px; }
   .portrait-card h2 { font-size: 1.15rem; }
   #portrait-sounds { margin-top: 2px; }
@@ -1584,6 +1608,29 @@ main:has(.showing-guide:not(.hidden)) .hero,
 
 .new-game-action { gap: .5rem; flex-wrap: wrap; }
 .new-game-action a { width: auto; text-align: center; }
+@media (max-width: 700px) {
+  .new-game-action { padding-inline: .4rem; }
+  .new-game-action :is(.primary, .secondary) {
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: .5rem .7rem;
+  }
+}
+@media (max-width: 380px) {
+  .board-top { padding: 8px; }
+  .board-title .title-icon { display: none; }
+  .board-title h2 { font-size: 1.05rem; }
+}
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
+  main:has(#play-area:not(.hidden)) .hero { display: none; }
+  .board-body {
+    max-width: calc(100svh - 8px);
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+  .board-frame { grid-template-columns: 16px minmax(0, 1fr); }
+}
 #room-panel { padding: .75rem 1rem; }
 #room-invitation label { display: grid; gap: .3rem; }
 #room-link { min-width: 0; width: 100%; margin-bottom: .4rem; }
