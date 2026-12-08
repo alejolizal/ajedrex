@@ -8,6 +8,7 @@ export function onlineRooms({ asset, apply, redraw }) {
   let current, poll, lastHash, endpoint;
   const status = text => { if ($('room-status').textContent !== text) $('room-status').textContent = text; };
   const visible = (id, value) => $(id).classList.toggle('hidden', !value);
+  const refreshButton = $('refresh-room');
   const selectedRoom = () => {
     try { return localStorage.getItem('ajedrex.ultimaSala'); } catch { return null; }
   };
@@ -19,6 +20,9 @@ export function onlineRooms({ asset, apply, redraw }) {
   }
   function canMove(side) {
     return current?.connected && !current.sending && current.joined && current.side === side;
+  }
+  function refresh() {
+    if (current && !current.sending && !current.finished) update(current, current.initial);
   }
   async function service() {
     if (endpoint) return endpoint;
@@ -41,15 +45,19 @@ export function onlineRooms({ asset, apply, redraw }) {
         body: JSON.stringify({ id: room.id, token: room.token, action,
           invite: action === 'join' || action === 'create' ? room.invite : undefined, ...extra }) });
       if (room !== current || serial !== room.request) return;
+      if (!response.ok) retry = response.status >= 500 || [408, 429].includes(response.status) || (action === 'move' && response.status === 409);
       if (!response.headers.get('content-type')?.includes('application/json')) {
-        retry = response.status >= 500;
         throw Error('El servidor de partidas no está disponible.');
       }
       const data = await response.json();
       if (room !== current || serial !== room.request) return;
       if (!response.ok) {
-        retry = response.status >= 500 || (action === 'move' && response.status === 409);
         throw Error(data.error || 'No se pudo abrir la partida.');
+      }
+      if (!['w', 'b'].includes(data?.side) || typeof data.joined !== 'boolean' ||
+          !Number.isInteger(data.revision) || !Array.isArray(data.moves)) {
+        retry = false;
+        throw Error('El servicio devolvió una respuesta de sala inválida.');
       }
       const changed = room.revision !== data.revision;
       const first = room.revision === undefined;
@@ -61,6 +69,7 @@ export function onlineRooms({ asset, apply, redraw }) {
       room.initial = 'read';
       if (changed) apply(data, first);
       visible('room-invitation', room.side === 'w' && !room.joined);
+      refreshButton?.classList.toggle('hidden', room.joined);
       status(room.joined ? 'Juegas con ' + (room.side === 'w' ? 'blancas.' : 'negras.') : 'Esperando al segundo jugador…');
       if (changed || room.wasOffline || action === 'move') redraw();
       room.wasOffline = false;
@@ -70,6 +79,7 @@ export function onlineRooms({ asset, apply, redraw }) {
       room.connected = false;
       room.sending = false;
       room.wasOffline = true;
+      refreshButton?.classList.remove('hidden');
       const msg = error instanceof TypeError || error.name === 'TimeoutError' ? 'Conexión interrumpida.' : error.message;
       if (!endpoint) retry = false;
       status(msg + (retry ? ' Volviendo a conectar…' : ''));
@@ -102,6 +112,7 @@ export function onlineRooms({ asset, apply, redraw }) {
     leave();
     lastHash = hash;
     visible('room-invitation', false);
+    refreshButton?.classList.add('hidden');
     visible('create-room', hash === '#en-linea');
     visible('resume-room', hash === '#en-linea' && Boolean(selectedRoom()));
     visible('join-room', false);
@@ -142,7 +153,11 @@ export function onlineRooms({ asset, apply, redraw }) {
     try { await navigator.clipboard.writeText($('room-link').value); status('Invitación copiada. Envíala al otro jugador.'); }
     catch { $('room-link').select(); status('Copia el enlace seleccionado y envíalo al otro jugador.'); }
   };
-  addEventListener('online', () => { if (current && !current.sending) update(current, current.initial); });
+  refreshButton?.addEventListener('click', refresh);
+  addEventListener('online', refresh);
+  addEventListener('focus', refresh);
+  addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   return {
     enter, leave, canMove,
     get side() { return current?.side; },
