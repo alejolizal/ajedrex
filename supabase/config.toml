@@ -1,0 +1,4 @@
+project_id = "ajedrex"
+
+[functions.partidas]
+verify_jwt = false
