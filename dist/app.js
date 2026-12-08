@@ -1,3 +1,4 @@
+import { onlineRooms } from './online.js';
 import { placementFen, challengeGame, sharedLesson } from './challenges.js';
 import { clockLabel, durations, newClock, timeLeft, validClock } from './clock.js';
 import { fetchDaily, fetchGames, parsePgn } from './chess-com.js';
@@ -105,12 +106,31 @@ let prefs = saved('style', { theme: 'bosque', set: 'classic' }),
 if (!themes[prefs.theme] || !sets[prefs.set])
   prefs = { theme: 'bosque', set: 'classic' };
 const dialog = $('dialog');
+// No vuelvas a anunciar ni animar un texto cuando solo cambia el tablero.
+const noticeValues = new WeakMap();
+function showNotice(element, value, html = false) {
+  if (noticeValues.get(element) === value) return;
+  noticeValues.set(element, value);
+  if (html) element.innerHTML = value;
+  else element.textContent = value;
+  if (value && !reducedMotion.matches) {
+    element.animate?.([
+      { translate: '0 0.24rem', opacity: 0.8 },
+      { translate: '0 0', opacity: 1 },
+    ], { duration: 230, easing: 'ease-out' });
+  }
+}
 function toast(text) {
-  $('toast').textContent = text;
+  const notice = dialog.open ? $('dialog-toast') : $('toast');
+  const other = dialog.open ? $('toast') : $('dialog-toast');
+  showNotice(other, '');
+  showNotice(notice, text);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => ($('toast').textContent = ''), 3400);
+  const readingTime = Math.max(5200, text.split(/\s+/).length * 440);
+  toastTimer = setTimeout(() => showNotice(notice, ''), readingTime);
 }
 function modal(title, html) {
+  showNotice($('dialog-toast'), '');
   $('dialog-title').textContent = title;
   $('dialog-body').innerHTML = html;
   if (!dialog.open) dialog.showModal();
@@ -299,7 +319,11 @@ function updateClock() {
     render();
   }
 }
+function onlineTurnBlocked() {
+  return free.mode === 'online' && !rooms.canMove(game.turn());
+}
 function stateText() {
+  if (free.mode === 'online' && !rooms.joined) return 'Sala privada';
   const flagged = timeoutSide();
   if (flagged) {
     const winner = flagged === 'w' ? 'b' : 'w';
@@ -317,6 +341,7 @@ function stateText() {
   if (status === 'draw') return 'Tablas';
   if (status === 'stalemate') return 'Tablas por ahogado';
   if (status === 'check') return 'Jaque a las ' + side;
+  if (free.mode === 'online') return (rooms.side === game.turn() ? 'Tu turno' : 'Turno del rival') + ' · ' + side;
   if (lesson?.line) return lineReply() ? 'Respuesta del rival…' : 'Tu turno · ' + side;
   if (lesson || replay?.practice) return 'Turno de ' + side;
   if (free.mode === 'solo')
@@ -373,14 +398,17 @@ function render() {
   $('task-strip').classList.toggle('hidden', !lesson || Boolean(guide));
   const guideProgress = isGuided(lesson)
     ? ` · Jugada ${Math.floor(lineStep / 2) + 1} de ${Math.ceil(lesson.line.length / 2)}` : '';
-  $('task-strip').textContent = lesson
+  showNotice($('task-strip'), lesson
     ? solved
       ? '★ ' + lesson.title + ' · Completada'
       : lesson.task + guideProgress
-    : '';
+    : '');
   const neutralPlayers = Boolean(replay || lesson?.line || lesson?.personal);
-  const opponent = neutralPlayers || free.mode === 'duo' ? 'Negras' : 'Milo';
-  const white = neutralPlayers || free.mode === 'duo' ? 'Blancas' : 'Tú';
+  const online = free.mode === 'online';
+  const opponent = online ? (rooms.side === 'b' ? 'Tú · Negras' : 'Rival · Negras') :
+    neutralPlayers || free.mode === 'duo' ? 'Negras' : 'Milo';
+  const white = online ? (rooms.side === 'w' ? 'Tú · Blancas' : 'Rival · Blancas') :
+    neutralPlayers || free.mode === 'duo' ? 'Blancas' : 'Tú';
   $('board-title').textContent = lesson
     ? 'Reto de la lección'
     : 'Tablero de práctica';
@@ -389,7 +417,11 @@ function render() {
   $('mode').innerHTML = replay ? 'Salir del repaso' : lesson
     ? guide ? 'Volver a lecciones' : 'Salir del reto'
     : (free.mode === 'duo' ? 'Dos jugadores' : 'Milo · ' + miloLevels[currentMiloLevel()].name) + ' <span>⌄</span>';
-  if (lesson || replay) $('mode').removeAttribute('aria-haspopup');
+  if (online) {
+    $('board-title').textContent = 'Partida en línea';
+    $('mode').textContent = 'Volver al juego local';
+  }
+  if (online || lesson || replay) $('mode').removeAttribute('aria-haspopup');
   else $('mode').setAttribute('aria-haspopup', 'dialog');
   const topLabel = lesson && !neutralPlayers ? 'Negras' : opponent;
   const bottomLabel = lesson && !neutralPlayers ? 'Tú' : white;
@@ -400,11 +432,14 @@ function render() {
   document.querySelector('.bottom .pawn-dot').className =
     'pawn-dot ' + (flipped ? 'black' : 'white');
   $('color-label').textContent = flipped ? 'Piezas negras' : 'Piezas blancas';
-  $('game-status').textContent = stateText();
-  $('message').innerHTML = advice();
+  const status = $('game-status');
+  const finished = solved || timeoutSide() || terminal.includes(game.status());
+  status.dataset.tone = finished ? 'result' : game.status() === 'check' ? 'check' : 'turn';
+  showNotice(status, stateText());
+  showNotice($('message'), advice(), true);
   $('review-capture').classList.toggle('hidden', !canReviewCapture());
-  $('undo').disabled = !!timeoutSide() || !!lesson || (replay ? !replay.practice || !replay.movesMade.length : !free.moves.length);
-  $('new').parentElement.classList.toggle('hidden', Boolean(replay || guide));
+  $('undo').disabled = online || !!timeoutSide() || !!lesson || (replay ? !replay.practice || !replay.movesMade.length : !free.moves.length);
+  $('new').parentElement.classList.toggle('hidden', Boolean(replay || guide || online));
   $('hint').classList.toggle('hidden', solved || (replay && !replay.practice));
   $('next-challenge').classList.toggle('hidden', !solved || Boolean(lesson?.date || lesson?.personal));
   $('next-challenge').textContent = isGuided(lesson) ? 'Otra práctica' : 'Siguiente lección';
@@ -500,7 +535,7 @@ function commit(move) {
     replay.movesMade.push(move);
   } else {
     free.moves.push(move);
-    save('game', free);
+    if (free.mode !== 'online') save('game', free);
   }
   render();
   const capture = game.lastCapture();
@@ -518,6 +553,7 @@ function scheduleLineReply() {
   }
 }
 function attempt(move) {
+  if (free.mode === 'online') return rooms.move(move, game.turn());
   if (guide || lineReply() || (replay && !replay.practice)) return;
   const answers = lesson?.line ? [lesson.line[lineStep]] : lesson?.solutions;
   if (answers && !answers.includes(move)) {
@@ -533,7 +569,7 @@ function attempt(move) {
 }
 function selectSquare(s) {
   if (
-    timeoutSide() || guide || solved || lineReply() || (replay && !replay.practice) ||
+    onlineTurnBlocked() || timeoutSide() || guide || solved || lineReply() || (replay && !replay.practice) ||
     terminal.includes(game.status()) ||
     (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')
   )
@@ -574,7 +610,7 @@ let ignoreBoardClick = false;
 const boardEl = $('board');
 boardEl.onpointerdown = e => {
   ignoreBoardClick = false;
-  if (!e.isPrimary || e.button !== 0 || guide || solved || lineReply() || (replay && !replay.practice) || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')) return;
+  if (onlineTurnBlocked() || !e.isPrimary || e.button !== 0 || guide || solved || lineReply() || (replay && !replay.practice) || (!lesson && !replay && free.mode === 'solo' && game.turn() === 'b')) return;
   const cell = e.target.closest('.square[data-piece]');
   if (!cell || !game.moves(cell.dataset.s).length) return;
   moveDrag = { id: e.pointerId, from: cell.dataset.s, x: e.clientX, y: e.clientY, ghost: null };
@@ -779,6 +815,7 @@ $('next-challenge').onclick = () => {
   else location.hash = 'lecciones';
 };
 $('mode').onclick = () => {
+  if (free.mode === 'online') { location.hash = 'jugar'; return; }
   if (lesson || replay) {
     const fromLibrary = replay || lesson.line || lesson.personal;
     restoreFree();
@@ -895,7 +932,7 @@ function openSoundEditor(code) {
     try { clips = await clipsFor(code); }
     catch {
       editor.querySelectorAll('[data-audio]').forEach(input => { input.disabled = true; });
-      status.textContent = 'Puedes usar los sonidos incluidos. Este navegador no permite guardar grabaciones aquí.';
+      showNotice(status, 'Puedes usar los sonidos incluidos. Este navegador no permite guardar grabaciones aquí.');
     }
     for (const [key] of groups) {
       editor.querySelector('[data-presets="' + key + '"]').innerHTML = presets.filter(clip => clip.kind === key)
@@ -909,7 +946,7 @@ function openSoundEditor(code) {
   }
   refresh().catch(() => {
     fields.disabled = true;
-    status.textContent = 'Este navegador no permite guardar audio aquí.';
+    showNotice(status, 'Este navegador no permite guardar audio aquí.');
   });
   editor.onclick = async e => {
     const btn = e.target.closest('button');
@@ -922,7 +959,7 @@ function openSoundEditor(code) {
         await removeClip(Number(btn.dataset.delete));
         await refresh();
       }
-    } catch { status.textContent = 'No se pudo abrir o modificar el sonido.'; }
+    } catch { showNotice(status, 'No se pudo abrir o modificar el sonido.'); }
   };
   editor.onchange = async e => {
     const input = e.target;
@@ -949,16 +986,16 @@ function openSoundEditor(code) {
     const files = Array.from(input.files || []);
     if (!files.length) return;
     fields.disabled = true;
-    status.textContent = 'Guardando sonidos…';
+    showNotice(status, 'Guardando sonidos…');
     try {
       await addClips(code, input.dataset.audio, files);
       prefs.hasSounds = true;
       save('style', prefs);
       await refresh();
-      status.textContent = 'Sonidos guardados en este navegador.';
+      showNotice(status, 'Sonidos guardados en este navegador.');
     } catch (error) {
-      status.textContent = error.name === 'QuotaExceededError' ? 'El navegador se quedó sin espacio para estos sonidos.' :
-        error.message?.startsWith('No se pudo leer') ? error.message : 'No se pudo guardar el audio en este navegador.';
+      showNotice(status, error.name === 'QuotaExceededError' ? 'El navegador se quedó sin espacio para estos sonidos.' :
+        error.message?.startsWith('No se pudo leer') ? error.message : 'No se pudo guardar el audio en este navegador.');
     } finally {
       input.value = '';
       fields.disabled = false;
@@ -1048,7 +1085,7 @@ function renderGuide() {
     $('guide-piece').innerHTML = '';
     $('guide-piece').title = '';
     $('guide-move').textContent = lesson.title;
-    $('guide-explanation').textContent = lesson.body;
+    showNotice($('guide-explanation'), lesson.body);
     return;
   }
   const from = last.slice(0, 2);
@@ -1062,7 +1099,7 @@ function renderGuide() {
     ? 'Enroque ' + (to[0] === 'g' ? 'corto' : 'largo')
     : names[code[1]] + action + to;
   $('guide-move').textContent = title + result;
-  $('guide-explanation').textContent = lesson.stepExplanations[guide.step - 1];
+  showNotice($('guide-explanation'), lesson.stepExplanations[guide.step - 1]);
   $('guide-piece').title = from + ' → ' + to;
 }
 
@@ -1232,20 +1269,20 @@ function startDaily(challenge) {
 async function openDaily(button) {
   const status = $('daily-status');
   button.disabled = true;
-  status.textContent = 'Buscando el reto del día…';
+  showNotice(status, 'Buscando el reto del día…');
   let challenge = saved('dailyChallenge', null);
   try {
     challenge = await fetchDaily();
     save('dailyChallenge', challenge);
   } catch {
     if (!challenge) {
-      status.textContent = 'No pudimos cargar el reto. Prueba de nuevo con conexión a internet.';
+      showNotice(status, 'No pudimos cargar el reto. Prueba de nuevo con conexión a internet.');
       return;
     }
     toast('Abriendo el último reto descargado · ' + challenge.date);
   } finally {
     button.disabled = false;
-    if (challenge) status.textContent = '';
+    if (challenge) showNotice(status, '');
   }
   if (!button.isConnected || location.hash !== '#lecciones' || !challenge) return;
   startDaily(challenge);
@@ -1261,7 +1298,7 @@ $('library').onsubmit = async event => {
   const username = form.elements.username.value.trim();
   button.disabled = true;
   results.replaceChildren();
-  status.textContent = 'Buscando partidas…';
+  showNotice(status, 'Buscando partidas…');
   try {
     const entries = await fetchGames(username, form.elements.month.value);
     if (!form.isConnected) return;
@@ -1269,11 +1306,11 @@ $('library').onsubmit = async event => {
     save('chessComUsername', username);
     results.innerHTML = entries.map((entry, index) =>
       `<button class="secondary" data-game="${index}">${esc(entry.white)} vs. ${esc(entry.black)} · ${entry.color === 'w' ? 'Blancas' : 'Negras'} · ${esc(entry.result)}</button>`).join('');
-    status.textContent = entries.length ? entries.length + ' partidas' : 'No hay partidas de ajedrez para este mes.';
+    showNotice(status, entries.length ? entries.length + ' partidas' : 'No hay partidas de ajedrez para este mes.');
   } catch (error) {
-    status.textContent = error instanceof TypeError || error.name === 'TimeoutError'
+    showNotice(status, error instanceof TypeError || error.name === 'TimeoutError'
       ? 'No pudimos conectar con Chess.com. Puedes abrir un archivo PGN de una partida.'
-      : error.message;
+      : error.message);
   } finally {
     button.disabled = false;
   }
@@ -1333,9 +1370,9 @@ function openChallengeEditor() {
     try {
       const preview = challengeGame(placementFen(position, fields.turn.value));
       for (const move of preview.moves()) fields.solution.add(new Option(preview.notation(move) + ' · ' + move, move));
-      $('position-status').textContent = '';
+      showNotice($('position-status'), '');
     } catch (error) {
-      $('position-status').textContent = error.message;
+      showNotice($('position-status'), error.message);
     }
     form.querySelector('button.primary').disabled = !fields.solution.length;
   }
@@ -1354,7 +1391,7 @@ function openChallengeEditor() {
     event.preventDefault();
     const hash = '#reto=' + encodeURIComponent(JSON.stringify([placementFen(position, fields.turn.value),
       fields.solution.value, fields.title.value.trim(), fields.hint.value.trim()]));
-    try { sharedLesson(hash); } catch (error) { $('position-status').textContent = error.message; return; }
+    try { sharedLesson(hash); } catch (error) { showNotice($('position-status'), error.message); return; }
     const url = new URL(location.protocol === 'file:' ? 'https://alejolizal.github.io/ajedrex/' : location.href);
     url.hash = hash;
     modal('Compartir desafío', `<div id="share-result" class="dialog-stack">
@@ -1581,7 +1618,48 @@ for (const area of [$('board'), $('workshop')]) {
     await assignImage(piece || dropPiece, e.dataTransfer.files[0]);
   };
 }
+let activeRoomHash = '';
+const rooms = onlineRooms({
+  asset,
+  redraw: render,
+  apply(data, first) {
+    if (first) flipped = data.side === 'b';
+    if (!first && data.moves.length === free.moves.length + 1) {
+      commit(data.moves.at(-1));
+    } else if (first || data.moves.length !== free.moves.length) {
+      game = new Game();
+      for (const move of data.moves) {
+        if (!game.play(move)) throw Error('No se pudo recuperar la posición de la sala.');
+      }
+      free.moves = [...data.moves];
+      last = free.moves.at(-1) || '';
+      selected = hintSquare = '';
+    }
+    rooms.finished = terminal.includes(game.status());
+  },
+});
 function route() {
+  const hash = location.hash;
+  const inRoom = hash === '#en-linea' || hash.startsWith('#sala=');
+  if (inRoom && activeRoomHash !== hash) {
+    restoreFree();
+    free = { mode: 'online', moves: [] };
+    game = new Game();
+    flipped = false;
+    last = '';
+    activeRoomHash = hash;
+    rooms.enter(hash);
+    render();
+  } else if (!inRoom && activeRoomHash) {
+    rooms.leave();
+    activeRoomHash = '';
+    restoreFree();
+    flipped = false;
+    render();
+    scheduleBot();
+  }
+  $('room-panel').classList.toggle('hidden', !inRoom);
+  $('play-area').classList.toggle('online-game', inRoom);
   if (location.hash.startsWith('#reto=') && lesson?.shareHash !== location.hash) {
     try { startLesson(sharedLesson(location.hash), false); }
     catch { location.hash = 'lecciones'; toast('El enlace de desafío es inválido. Pide un enlace nuevo.'); }

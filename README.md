@@ -57,3 +57,18 @@ El catálogo inicial incluye doce retos originales, cuatro posiciones de dos com
 El flujo de publicación está en `.github/workflows/pages.yml`. Para activarlo, coloca **el contenido de la carpeta academia en la raíz** de un repositorio público de GitHub en la rama `main`. Selecciona **Settings → Pages → Source → GitHub Actions**. Ejecuta **Actions → Publicar academia → Run workflow**. El despliegue indica la URL al terminar. Después de la activación, editar el SQL en GitHub y guardar el cambio en `main` reconstruye el catálogo, comprueba las soluciones y publica la web. GitHub Pages admite repositorios públicos en GitHub Free. [Documentación de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 
 Para probar la versión web en tu equipo desde la carpeta `academia`, ejecuta `python3 -m http.server 8000 --directory dist` y abre `http://localhost:8000`.
+
+## Partidas privadas por internet
+
+En **Jugar → Jugar en línea**, elige **Crear partida privada**. Comparte el enlace con tu rival para que pulse **Unirme a la partida**. Quien crea la sala juega con blancas. El enlace concede la plaza de negras a la primera persona que la acepte. Cada navegador guarda su propia credencial para volver al tablero con **Retomar mi partida**, incluso tras recargar la página. Si borras los datos del navegador pierdes esa credencial.
+
+Para probarlo en desarrollo, con Node 24 ejecuta `node scripts/serve_online.mjs` desde la raíz y abre `http://localhost:3000` en dos perfiles de navegador distintos. Este servidor escucha en loopback y guarda las salas en SQLite, en el directorio temporal del sistema. Puedes elegir puerto con `PORT` y ruta de la base con `AJEDREX_ROOMS_DB`. El servidor estático utilizado para el juego local sigue siendo suficiente para jugar contra Milo.
+
+### Activar el servicio en GitHub Pages
+
+La web consulta una función de Supabase por HTTPS. La función valida cada jugada con el mismo motor que el tablero. La base acepta cambios solo desde el servidor y comprueba la revisión al reclamar una plaza o cambiar de turno.
+
+1. Crea un proyecto en Supabase. Desde su **SQL Editor** ejecuta el archivo `supabase/migrations/20261208000000_ajedrex_rooms.sql` una vez.
+2. En **Edge Functions**, despliega la función `partidas`. Desde la raíz del repositorio, con la CLI de Supabase autenticada, puedes ejecutar `supabase functions deploy partidas --project-ref TU_REFERENCIA --use-api --no-verify-jwt`. La función autentica a cada jugador con una credencial propia y usa las variables que Supabase proporciona al servidor.
+3. Si prefieres el editor web de Edge Functions, genera el archivo único con `npx --yes esbuild@0.25.12 supabase/functions/partidas/index.ts --bundle --platform=neutral --format=esm --outfile=/tmp/ajedrex-partidas.ts`. Usa ese contenido como `index.ts`, nombra la función **partidas** y desactiva **Verify JWT** para esa función.
+4. En `dist/data/online.json`, establece `endpoint` a la URL pública completa de la función, por ejemplo `https://TU_REFERENCIA.supabase.co/functions/v1/partidas`. Regenera la edición portable con `python3 scripts/build_portable.py` y publica la web como de costumbre. La edición portable necesita una URL web accesible para compartir invitaciones entre dispositivos.
